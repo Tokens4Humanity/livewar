@@ -20,6 +20,8 @@ for(const width of [1280,390])test('the methods page explains the archive score 
   await box.locator('summary').click()
   await expect(box).toContainText('1,000 a year')
   await expect(box).toContainText('has not been tested')
+  await expect(box).toContainText('still have to confirm it')
+  await expect(box).toContainText('does not mean people are safe')
   await expect(box.getByRole('link',{name:'Test and results'})).toHaveAttribute('href',/escalation-index-test\.md$/)
   expect(await box.evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true)
 })
