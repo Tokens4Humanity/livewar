@@ -61,7 +61,8 @@ export interface Outlook {
   asOf:number; model:string; horizon:number; scenarios:Prediction[]; simulated:boolean
 }
 export interface Reading {
-  score:number; velocity:number|null; kinetic:number; rhetoric:number|null; asOf:number; coverage:number
+  // Velocity, kinetic and rhetoric describe the news alone. Archive is the score of the deaths UCDP recorded.
+  score:number; velocity:number|null; kinetic:number|null; rhetoric:number|null; archive:number|null; asOf:number; coverage:number
 }
 export interface LiveState {
   articles:NewsArticle[]; events:WarEvent[]; outlook?:Outlook; reading?:Reading; lastCheck?:number

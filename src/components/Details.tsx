@@ -41,7 +41,8 @@ function Gauge({r,training}:{r:Reading;training:boolean}){
     <div role="meter" aria-label="Escalation" aria-valuenow={r.score} aria-valuemin={0} aria-valuemax={100} className="gauge-line"><i style={{left:r.score+'%'}}/></div>
     <div className="gauge-date">{training?'Simulation':r.coverage?'Updated':'UCDP baseline through'} {dateOf(r.asOf)}{(r.coverage>0||training)&&' · '+atUTC(r.asOf)+' UTC'}</div>
     {detail&&<div className="signals">
-      {(['velocity','kinetic','rhetoric'] as const).map((key,i)=><div className="row-between" key={key}><span>{['News velocity','Kinetic activity','Rhetoric intensity'][i]}</span><b>{key==='velocity'&&!r.coverage&&!training?'Unavailable':r[key]??'Unavailable'}</b></div>)}
+      {(['velocity','kinetic','rhetoric'] as const).map((key,i)=><div className="row-between" key={key}><span>{['News velocity','Kinetic activity','Rhetoric intensity'][i]}</span><b>{r[key]??'Unavailable'}</b></div>)}
+      {r.archive!=null&&<div className="row-between"><span>UCDP baseline</span><b>{r.archive}</b></div>}
       <button className="link" onClick={()=>store().set({section:'sources'})}>How this works <ChevronRight size={13}/></button>
     </div>}
   </section>

@@ -60,8 +60,8 @@ export function weightedOutlook(c:Conflict,reading:Reading,events:WarEvent[],art
       factors:[factor('Talks or truce in headlines',count(negotiation.length)),gauge],citations:references(negotiation)},
     {title:'Humanitarian access changes',weight:11+assistance*84+pace*6,reason:count(aidNews.length)+' headlines mention relief or displacement.',
       factors:[factor('Aid or displacement',count(aidNews.length)),gauge],citations:references(aidNews)},
-    {title:truce?'Ceasefire holds':'Temporary lull',weight:(truce?25:7)+(1-pace)*32+communication*14,reason:'Activity scores '+reading.kinetic+'/100. '+count(negotiation.length)+' headlines mention talks or a truce.',
-      factors:[factor('Kinetic activity',reading.kinetic+'/100'),factor('Talks or truce in headlines',count(negotiation.length))],
+    {title:truce?'Ceasefire holds':'Temporary lull',weight:(truce?25:7)+(1-pace)*32+communication*14,reason:(reading.kinetic===null?'':'Activity scores '+reading.kinetic+'/100. ')+count(negotiation.length)+' headlines mention talks or a truce.',
+      factors:[factor('Kinetic activity',reading.kinetic===null?'Unavailable':reading.kinetic+'/100'),factor('Talks or truce in headlines',count(negotiation.length))],
       citations:references(negotiation.length?negotiation:fighting)}
   ].sort((a,b)=>b.weight-a.weight)
   const probabilities=normalize(rows.map(r=>r.weight))

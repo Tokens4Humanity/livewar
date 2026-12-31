@@ -1,10 +1,11 @@
 import {it,expect} from 'vitest'
 import {fixture} from './fixture'
 import {byId,monitored,simulation} from '../shared/catalog'
-import {DAY,type Conflict,type LiveState} from '../shared/types'
+import {DAY,type Conflict,type LiveState,type NewsArticle} from '../shared/types'
 import {api} from '../worker/api/state'
 import {rollup} from '../worker/intelligence/rollup'
-import {baseline,level} from '../worker/intelligence/escalation'
+import {baseline,level,measure} from '../worker/intelligence/escalation'
+import {weightedOutlook} from '../worker/intelligence/predictions'
 
 // Deaths in fighting for each calendar month of the archive, oldest first. This one ends on 30 November.
 const archive=(...deaths:number[]):Conflict=>({...byId.get('gaza')!,deaths})
@@ -54,6 +55,42 @@ it('reads deaths in fighting from the committed archive',()=>{
   expect(byId.get('burkina-faso')!.deaths).toEqual([270,172,117,24,29,126])
   expect(byId.get('ukraine')!.deaths).toEqual([4891,5044,5705,6232,6236,4734])
   for(const c of monitored.filter(c=>!c.emerging))expect(c.deaths,c.id).toHaveLength(6)
+})
+// Reports of one perspective, an hour apart, the newest an hour old.
+const reports=(n:number,now:number)=>Array.from({length:n},(_,i):NewsArticle=>({id:'r'+i,conflictId:'gaza',title:'Report number '+i,
+  url:'https://desk.example/'+i,source:'Desk',perspective:'Press',language:'en',published:now-(i+1)*3600000,fetched:now,rhetoric:40}))
+it('carries the archive into the live score, less as news grows and as the archive ages',()=>{
+  // How much of the distance between two archives, 6 and 600 deaths a month, is left in the live score.
+  const far=baseline(steady(600)).score-baseline(steady(6)).score
+  const share=(n:number,date:string)=>{
+    const now=Date.parse(date),[deadly,quiet]=[600,6].map(d=>measure(steady(d),[],reports(n,now),now).score)
+    return (deadly-quiet)/far
+  }
+  const day='2026-12-20T12:00:00Z'
+  // The notes say more than half with little news and about a quarter with full coverage.
+  expect(share(1,day)).toBeGreaterThan(.55)
+  expect(share(12,day)).toBeGreaterThan(.2)
+  expect(share(12,day)).toBeLessThan(.4)
+  expect(share(5,day)).toBeGreaterThan(share(12,day))
+  expect(share(5,day)).toBeLessThan(share(1,day))
+  expect(share(1,'2027-03-20T12:00:00Z')).toBeLessThan(share(1,day)/2)
+})
+it('keeps deaths on record out of the readings that describe the news',()=>{
+  const now=Date.parse('2026-12-20T12:00:00Z'),[deadly,quiet]=[600,6].map(d=>measure(steady(d),[],reports(5,now),now))
+  expect(deadly.velocity).toBe(quiet.velocity)
+  expect(deadly.kinetic).toBe(quiet.kinetic)
+  expect([deadly.archive,quiet.archive]).toEqual([600,6].map(d=>baseline(steady(d)).score))
+  // Without news the page has only the archive to show.
+  expect(measure(steady(600),[],[],now)).toMatchObject({velocity:null,kinetic:null,rhetoric:null,archive:baseline(steady(600)).score})
+  // A conflict without an archive has none to show.
+  expect(measure(byId.get('cuba')!,[],[],now).archive).toBeNull()
+})
+it('says in the outlook that there is no recent activity to score',()=>{
+  // Headlines from almost seven days ago still feed the outlook, and the reading no longer counts them.
+  const now=Date.parse('2026-12-20T12:00:00Z'),old=reports(3,now-6.5*DAY),reading=measure(steady(600),[],old,now)
+  const lull=weightedOutlook(steady(600),reading,[],old,now)!.scenarios.find(s=>s.title==='Temporary lull')!
+  expect(lull.factors![0]).toEqual({name:'Kinetic activity',value:'Unavailable'})
+  expect(lull.reason).toBe('0 of 3 headlines mention talks or a truce.')
 })
 it('gives a reader without news the archive score and its date',async()=>{
   const f=await fixture(),now=Date.parse('2026-12-31T12:00:00Z')
