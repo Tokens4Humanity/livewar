@@ -1,6 +1,7 @@
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {unzipSync} from 'fflate'
 import catalog from '../data/conflicts/catalog.json'
+import releases from '../data/conflicts/ucdp-candidates.json'
 import {DAY,type Conflict} from '../shared/types'
 import {clamp} from '../shared/time'
 import {baseline,level} from '../worker/intelligence/escalation'
@@ -10,6 +11,7 @@ import {baseline,level} from '../worker/intelligence/escalation'
 //   npx tsx scripts/escalation-test.ts                          compare the rules (--months out.json saves the monthly figures)
 //   npx tsx scripts/escalation-test.ts --freeze out.json        save today's scores (--at 2026-11-01 for an earlier date)
 //   npx tsx scripts/escalation-test.ts --score out.json 2026-12 compare saved scores with the deaths of a later month
+//   npx tsx scripts/escalation-test.ts --check                  only check the committed catalog against the UCDP files
 // UCDP files are kept in work/ucdp, as scripts/catalog.py does. The first comparison downloads about 120 MB.
 const base='work/ucdp/',source='https://ucdp.uu.se/downloads/'
 const option=(name:string)=>{const i=process.argv.indexOf(name);return i<0?undefined:process.argv[i+1]}
@@ -71,31 +73,43 @@ const candidate=async(v:string,since?:number)=>parse(await file(v+'.csv','candid
 async function latest(since:number){
   const zip=unzipSync(await file('ged.zip','ged/ged261-csv.zip')),seen=new Set<string>()
   const rows=[...parse(Object.values(zip)[0],since)]
-  for(const v of ['26_01_26_09','26_0_10','26_0_11'])rows.push(...await candidate(v,since))
+  for(const v of releases)rows.push(...await candidate(v,since))
   return rows.filter(r=>!seen.has(r.id)&&!!seen.add(r.id))
 }
 
-// --- What baseline() would have received on day t, from events dated before it
+// --- What baseline() would have received at the start of month m, from events dated before it
+// UCDP dates many monthly totals to the 1st, so deaths are added up by calendar month.
+const monthOf=(day:number)=>{const d=new Date(day*DAY);return d.getUTCFullYear()*12+d.getUTCMonth()}
+const startOf=(m:number)=>Date.UTC(Math.floor(m/12),m%12,1)/DAY
+const named=(label:string)=>{const [y,m]=label.split('-').map(Number);return y*12+m-1}
+const labelOf=(m:number)=>new Date(startOf(m)*DAY).toISOString().slice(0,7)
+const span=(from:number,to:number)=>Array.from({length:Math.max(0,to-from)},(_,i)=>from+i)
 type Entry={day:number;deaths:number;sources:number}
-type Track={id:string;start:number;events:Entry[]}
+type Track={id:string;start:number;events:Entry[];months:Map<number,number>}
+function track(id:string,start:number,events:Entry[]):Track{
+  const months=new Map<number,number>()
+  for(const e of events)months.set(monthOf(e.day),(months.get(monthOf(e.day))??0)+e.deaths)
+  return {id,start,events,months}
+}
 const tracks=(rows:Row[]):Track[]=>{
   const owner=new Map(catalog.flatMap(c=>c.ids.map(code=>[code,c.id] as const)))
-  const found=new Map(catalog.map(c=>[c.id,{id:c.id,start:dayOf(c.start),events:[] as Entry[]}]))
+  const found=new Map(catalog.map(c=>[c.id,{start:dayOf(c.start),events:[] as Entry[]}]))
   for(const r of rows){
     const c=r.fighting?found.get(owner.get(r.code)??''):undefined
     if(c&&r.day>=c.start)c.events.push(r)
   }
-  return [...found.values()]
+  return [...found].map(([id,c])=>track(id,c.start,c.events))
 }
-const MONTH=30
-const total=(events:Entry[],from:number,to:number)=>events.reduce((s,e)=>e.day>=from&&e.day<to?s+e.deaths:s,0)
+const deathsIn=(c:Track,m:number)=>c.months.get(m)??0
+const FIRST=named('2021-12')
 type Input=Conflict&{mentions:number[]}
-function inputAt({id,start,events}:Track,t:number):Input{
-  const trend=Array<number>(60).fill(0),mentions=Array<number>(60).fill(0)
-  for(const e of events)if(e.day>=t-60&&e.day<t){trend[e.day-t+60]++;mentions[e.day-t+60]+=e.sources}
-  // Six 30-day months, the last one at the end. Months before the conflict began are absent, not zero.
-  const deaths=[6,5,4,3,2,1].filter(n=>start<t-MONTH*(n-1)).map(n=>total(events,t-MONTH*n,t-MONTH*(n-1)))
-  return {...catalog.find(c=>c.id===id) as Conflict,id,trend,mentions,deaths,asOf:new Date((t-1)*DAY).toISOString().slice(0,10)}
+function inputAt(c:Track,m:number):Input{
+  const t=startOf(m),trend=Array<number>(60).fill(0),mentions=Array<number>(60).fill(0),began=monthOf(c.start)
+  for(const e of c.events)if(e.day>=t-60&&e.day<t){trend[e.day-t+60]++;mentions[e.day-t+60]+=e.sources}
+  // Months before the conflict began are absent, not zero.
+  const deaths=span(Math.max(m-6,began),m).map(n=>deathsIn(c,n))
+  const day=(n:number)=>new Date(n*DAY).toISOString().slice(0,10)
+  return {...catalog.find(k=>k.id===c.id) as Conflict,id:c.id,start:day(c.start),trend,mentions,deaths,asOf:day(t-1)}
 }
 
 // --- Rules
@@ -110,19 +124,21 @@ const byEvents=(rise:number)=>(c:Input)=>{
 }
 // 1,000 deaths a year, where UCDP begins to call a conflict a war, score 55: the start of High.
 const onScale=(deaths:number)=>Math.min(100,55*Math.log1p(deaths)/Math.log1p(1000/12))
-const weighted=(v:number[],share:number)=>{
-  const w=v.map((_,i)=>share**(v.length-1-i))
-  return sum(v.map((n,i)=>n*w[i]))/sum(w)
+// A conflict that began during its first month has only part of it.
+function weighted(c:Input,share:number,value=(n:number)=>n){
+  const m=monthOf(dayOf(c.asOf))+1,part=Math.min(1,(startOf(m-c.deaths.length+1)-dayOf(c.start))/(startOf(m-c.deaths.length+1)-startOf(m-c.deaths.length)))
+  const w=c.deaths.map((_,i)=>share**(c.deaths.length-1-i)*(i?1:part))
+  return sum(c.deaths.map((n,i)=>value(n)*w[i]))/sum(w)
 }
-const plain=(share:number)=>(c:Input)=>Math.round(onScale(weighted(c.deaths,share)))
-const logs=(share:number)=>(c:Input)=>Math.round(onScale(Math.expm1(weighted(c.deaths.map(Math.log1p),share))))
+const plain=(share:number)=>(c:Input)=>Math.round(onScale(weighted(c,share)))
+const logs=(share:number)=>(c:Input)=>Math.round(onScale(Math.expm1(weighted(c,share,Math.log1p))))
 type Rule={name:string;score:(c:Input)=>number}
 const shares=[.3,.4,.5,.6,.7,.8,.9]
 const former:Rule={name:'Former formula',score:byEvents(9)}
 const flat:Rule={name:'No points for a rise',score:byEvents(0)}
 const last:Rule={name:'Last month',score:c=>c.deaths.at(-1)!}
-// What the plan chose, and what replaced it after the first run. The reason is in the results.
-const planned:Rule={name:'Average of deaths, 0.6',score:plain(.6)}
+// What the plan's rule for near ties gives (0.6 in the first run, on 30-day months), and what replaced it.
+const planned:Rule={name:'Average of deaths, 0.5',score:plain(.5)}
 const chosen:Rule={name:'Average of log deaths, 0.5',score:logs(.5)}
 const averages:Rule[]=[...shares.map(s=>({name:'Average of deaths, '+s,score:plain(s)})),...shares.map(s=>({name:'Average of log deaths, '+s,score:logs(s)}))]
 
@@ -163,7 +179,7 @@ function overMonths(values:number[],draws=10000){
     return s/values.length
   }))
 }
-type Case={id:string;t:number;input:Input;before:number;after:number;later:number}
+type Case={id:string;m:number;input:Input;before:number;after:number;later:number}
 type Month=Case[]
 const ofMonth=(rule:Rule,m:Month,after=(c:Case)=>c.after)=>spearman(m.map(c=>rule.score(c.input)),m.map(after))
 const series=(rule:Rule,months:Month[],after?:(c:Case)=>number)=>months.map(m=>ofMonth(rule,m,after))
@@ -185,9 +201,8 @@ const pct=(n:number)=>Math.round(n*100)+'%'
 const heading=(s:string)=>console.log('\n## '+s)
 const wide=(s:string)=>s.padEnd(32)
 const quantile=(v:number[],q:number)=>{const s=v.slice().sort((a,b)=>a-b);return s[Math.floor((s.length-1)*q)]}
-const labelOf=(t:number)=>new Date(t*DAY).toISOString().slice(0,7)
-const casesAt=(from:Track[],t:number,truth=from):Month=>from.flatMap((c,i)=>c.start>t-MONTH?[]:[{id:c.id,t,input:inputAt(c,t),
-  before:total(truth[i].events,t-MONTH,t),after:total(truth[i].events,t,t+MONTH),later:total(truth[i].events,t+MONTH,t+2*MONTH)}])
+const casesAt=(from:Track[],m:number,truth=from):Month=>from.flatMap((c,i)=>c.start>startOf(m)-30?[]:[{id:c.id,m,input:inputAt(c,m),
+  before:deathsIn(truth[i],m-1),after:deathsIn(truth[i],m),later:deathsIn(truth[i],m+1)}])
 const versus=(a:Rule,b:Rule,set:Month[],after?:(c:Case)=>number)=>{
   const d=difference(a,b,set,after)
   return signed(mean(d))+' ('+between(overMonths(d))+'), better in '+d.filter(x=>x>0).length+' of '+d.length
@@ -197,22 +212,30 @@ function compareRules(set:Month[],after?:(c:Case)=>number,list=rules){
   for(const r of list)console.log(wide(r.name),f3(mean(series(r,set,after))),r===former?'':'  minus former '+versus(r,former,set,after))
 }
 
+const end=monthOf(dayOf(catalog[0].asOf))+1
 async function load(){
-  const rows=await latest(dayOf('2021-12-01')),all=tracks(rows)
+  const rows=await latest(startOf(FIRST)),all=tracks(rows)
   // The input rebuilt for the end of the archive must be the committed archive.
   for(const c of all){
     const made=inputAt(c,end),kept=catalog.find(k=>k.id===c.id)! as {trend:number[];mentions?:number[];deaths?:number[]}
-    for(const key of ['trend','mentions','deaths'] as const)if(kept[key]&&String(made[key])!==String(kept[key]))throw Error('The rebuilt '+key+' of '+c.id+' differs from the catalog')
+    for(const key of ['trend','mentions','deaths'] as const)if(kept[key]&&String(made[key])!==String(kept[key]))
+      throw Error('The rebuilt '+key+' of '+c.id+' differs from the catalog. After a new UCDP release, run python3 scripts/catalog.py. To repeat an older comparison, check out its commit first. docs/escalation-index-test.md has the steps.')
   }
-  console.log('The input rebuilt for '+labelOf(end)+' equals the committed catalog for '+all.length+' conflicts.')
+  console.log('The input rebuilt from data through '+catalog[0].asOf+' equals the committed catalog for '+all.length+' conflicts.')
   return {rows,all}
 }
-const end=dayOf(catalog[0].asOf)+1
 
+// --- Figures as UCDP first published them, from its monthly files
+type Issue={m:number;rows:Row[]}
+const issue=async(m:number):Promise<Issue>=>({m,rows:await candidate(monthly(Math.floor(m/12),m%12+1))})
+function known(issues:Issue[],m:number){
+  const rows=new Map<string,Row>()
+  for(const i of issues)if(i.m<m)for(const r of i.rows)if(r.day<startOf(m))rows.set(r.id,r)
+  return tracks([...rows.values()])
+}
 async function compare(){
-  const {rows,all}=await load(),starts:number[]=[]
-  for(let y=2023,m=0;y<2026||m<=10;m===11?(y++,m=0):m++)starts.push(Date.UTC(y,m,1)/DAY)
-  const months=starts.map(t=>casesAt(all,t)),every=months.flat(),split=starts.indexOf(dayOf('2025-01-01'))
+  const {rows,all}=await load(),starts=span(named('2023-01'),named('2026-12')),split=starts.indexOf(named('2025-01'))
+  const months=starts.map(m=>casesAt(all,m)),every=months.flat()
   const choice=months.slice(0,split),judged=months.slice(split)
   console.log(every.length+' conflict-months, '+months.length+' month starts, '+Math.min(...months.map(m=>m.length))+' to '+Math.max(...months.map(m=>m.length))+' conflicts in each.')
 
@@ -229,7 +252,7 @@ async function compare(){
 
   const periods=[['2023-2024',choice],['January 2025 to November 2026',judged],['All 47 months',months]] as const
   for(const [name,set] of periods){
-    heading(name+': mean rank correlation with deaths of the next 30 days')
+    heading(name+': mean rank correlation with deaths of the next month')
     compareRules(set,undefined,[...rules,mixed])
   }
 
@@ -261,10 +284,10 @@ async function compare(){
   heading('Critical in all 47 months')
   for(const r of [former,chosen])console.log(wide(r.name),ids.filter(id=>every.filter(c=>c.id===id).every(c=>band(r.score(c.input))===3)).join(', ')||'none')
 
-  heading('Do deaths go up after the score moves by 5 or more? Months with at least 25 deaths in the 60 days around the date')
+  heading('Do deaths go up after the score moves by 5 or more? Cases with at least 25 deaths in the month before and the month after together')
   for(const [name,set] of periods.slice(1))for(const r of [former,chosen]){
     const moves=set.flat().flatMap(c=>{
-      const prior=months[starts.indexOf(c.t)-1]?.find(p=>p.id===c.id)
+      const prior=months[starts.indexOf(c.m)-1]?.find(p=>p.id===c.id)
       return prior&&c.before+c.after>=25?[{move:r.score(c.input)-r.score(prior.input),up:c.after>c.before}]:[]
     })
     const say=(label:string,v:typeof moves)=>{const n=v.filter(m=>m.up).length;return 'after '+label+' '+n+' of '+v.length+' ('+pct(n/v.length)+')'}
@@ -273,8 +296,8 @@ async function compare(){
 
   heading('Sudden rises, all months: mean place in the monthly order (0 lowest, 100 highest)')
   const place=(m:Month,value:(c:Case)=>number)=>{const r=ranks(m.map(value));return new Map(m.map((c,i)=>[c.id,100*r[i]/(m.length-1)]))}
-  const jumps:[string,(c:Case)=>boolean][]=[['Last 30 days at 3 times the months before, 25 deaths or more',c=>c.before>=25&&c.input.deaths.length>1&&c.before>=3*mean(c.input.deaths.slice(0,-1))],
-    ['Next 30 days at 3 times the last 30, 25 deaths or more',c=>c.after>=25&&c.after>=3*c.before]]
+  const jumps:[string,(c:Case)=>boolean][]=[['Last month at 3 times the months before, 25 deaths or more',c=>c.before>=25&&c.input.deaths.length>1&&c.before>=3*mean(c.input.deaths.slice(0,-1))],
+    ['Next month at 3 times the last, 25 deaths or more',c=>c.after>=25&&c.after>=3*c.before]]
   for(const [name,test] of jumps){
     const found=months.flatMap(m=>{
       const maps=[place(m,c=>c.after),...rules.map(r=>place(m,c=>r.score(c.input)))]
@@ -283,25 +306,24 @@ async function compare(){
     console.log(name+' ('+found.length+' cases): '+['By later deaths',...rules.map(r=>r.name)].map((n,i)=>n+' '+Math.round(mean(found.map(v=>v[i])))).join(' | '))
   }
 
-  heading('Deaths of days 31 to 60, January 2025 to October 2026')
+  heading('Deaths of the month after next, January 2025 to October 2026')
   compareRules(judged.slice(0,-1),c=>c.later)
 
-  const issues:{t:number;rows:Row[]}[]=[]
-  for(let y=2022,m=7;y<2026||m<=11;m===12?(y++,m=1):m++)issues.push({t:Date.UTC(y,m,1)/DAY,rows:await candidate(monthly(y,m))})
-  const early=starts.map(t=>{
-    const known=new Map<string,Row>()
-    for(const i of issues)if(i.t<=t)for(const r of i.rows)if(r.day<t)known.set(r.id,r)
-    return casesAt(tracks([...known.values()]),t,all)
-  })
-  heading('Input as UCDP first published it, 2023-2024')
-  compareRules(early.slice(0,split))
-  heading('Input as UCDP first published it, January 2025 to November 2026')
-  compareRules(early.slice(split))
+  const issues:Issue[]=[]
+  for(const m of span(named('2022-07'),named('2026-12')))issues.push(await issue(m))
+  const early=starts.map(m=>known(issues,m)),revised=starts.map((m,i)=>casesAt(early[i],m,all))
+  for(const [name,from,to] of [['2023-2024',0,split],['January 2025 to November 2026',split,starts.length]] as const){
+    heading('Input as UCDP first published it, revised later deaths, '+name)
+    compareRules(revised.slice(from,to))
+  }
 
-  const byCode=Map.groupBy(rows.filter(r=>r.state),r=>r.code)
-  const open=starts.map(t=>casesAt([...byCode].flatMap(([id,events])=>total(events,t-365,t)<25?[]:[{id,start:Math.min(...events.filter(e=>e.day>=t-365).map(e=>e.day)),events}]),t))
+  const byCode=[...Map.groupBy(rows.filter(r=>r.state),r=>r.code)].map(([id,events])=>track(id,0,events))
+  const open=starts.map(m=>casesAt(byCode.flatMap(c=>{
+    const year=span(m-12,m).filter(n=>deathsIn(c,n)),first=c.events.reduce((d,e)=>e.day>=startOf(m-12)?Math.min(d,e.day):d,Infinity)
+    return sum(year.map(n=>deathsIn(c,n)))<25?[]:[{...c,start:first}]
+  }),m))
   for(const [name,set] of [['2023-2024',open.slice(0,split)],['January 2025 to November 2026',open.slice(split)]] as const){
-    heading('Every state-based UCDP conflict with 25 deaths in the 12 months before each date, '+name+', '+mean(set.map(m=>m.length)).toFixed(0)+' conflicts a month')
+    heading('Every state-based UCDP conflict with 25 deaths in the 12 months before each date, '+name+', '+mean(set.map(m=>m.length)).toFixed(0)+' a month')
     compareRules(set)
   }
 
@@ -312,7 +334,7 @@ async function compare(){
   }
   heading('Month by month')
   console.log('month    '+rules.map(r=>r.name).join(' | '))
-  const table=months.map(m=>({month:labelOf(m[0].t),conflicts:m.length,values:rules.map(r=>ofMonth(r,m))}))
+  const table=months.map(m=>({month:labelOf(m[0].m),conflicts:m.length,values:rules.map(r=>ofMonth(r,m))}))
   for(const r of table)console.log(r.month,' ',r.values.map(f3).join('  '),' ',r.conflicts+' conflicts')
   const out=option('--months')
   if(out)writeFileSync(out,JSON.stringify({rules:rules.map(r=>r.name),months:table})+'\n')
@@ -321,17 +343,17 @@ async function compare(){
 // --- Scores saved before the deaths are known
 type Saved={saved:string;through:string;rules:string[];conflicts:{id:string;codes:string[];scores:number[]}[]}
 async function freeze(path:string){
-  const {all}=await load(),at=option('--at'),t=at?dayOf(at):end,kept=[chosen,planned,former,last]
-  const saved:Saved={saved:new Date().toISOString().slice(0,10),through:new Date((t-1)*DAY).toISOString().slice(0,10),rules:kept.map(r=>r.name),
-    conflicts:all.filter(c=>c.start<=t-MONTH).map(c=>{const input=inputAt(c,t);return {id:c.id,codes:catalog.find(k=>k.id===c.id)!.ids,scores:kept.map(r=>r.score(input))}})}
+  const {all}=await load(),at=option('--at'),m=at?named(at.slice(0,7)):end,kept=[chosen,planned,former,last]
+  const saved:Saved={saved:new Date().toISOString().slice(0,10),through:new Date((startOf(m)-1)*DAY).toISOString().slice(0,10),rules:kept.map(r=>r.name),
+    conflicts:casesAt(all,m).map(c=>({id:c.id,codes:catalog.find(k=>k.id===c.id)!.ids,scores:kept.map(r=>r.score(c.input))}))}
   const {conflicts,...rest}=saved
   writeFileSync(path,JSON.stringify(rest).slice(0,-1)+',"conflicts":[\n'+conflicts.map(c=>JSON.stringify(c)).join(',\n')+'\n]}\n')
   console.log('Saved '+conflicts.length+' conflicts from data through '+saved.through+' in '+path)
 }
 async function score(path:string,month:string){
-  const saved=JSON.parse(readFileSync(path,'utf8')) as Saved,[y,m]=month.split('-').map(Number)
+  const saved=JSON.parse(readFileSync(path,'utf8')) as Saved
   if(month<=saved.through.slice(0,7))throw Error('These scores already used '+month)
-  const rows=(await candidate(monthly(y,m))).filter(r=>r.fighting&&labelOf(r.day)===month)
+  const rows=(await issue(named(month))).rows.filter(r=>r.fighting&&labelOf(monthOf(r.day))===month)
   const deaths=saved.conflicts.map(c=>sum(rows.filter(r=>c.codes.includes(r.code)).map(r=>r.deaths)))
   console.log('Scores saved on '+saved.saved+' from data through '+saved.through+', against '+sum(deaths)+' deaths in '+month+' in '+saved.conflicts.length+' conflicts')
   saved.rules.forEach((name,i)=>console.log(wide(name),f3(spearman(saved.conflicts.map(c=>c.scores[i]),deaths))))
@@ -341,4 +363,5 @@ async function score(path:string,month:string){
 const toFreeze=option('--freeze'),toScore=option('--score')
 if(toScore)await score(toScore,process.argv[process.argv.indexOf('--score')+2])
 else if(toFreeze)await freeze(toFreeze)
+else if(process.argv.includes('--check'))await load()
 else await compare()

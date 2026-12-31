@@ -87,8 +87,8 @@ it('keeps an attack in the daily overview on a day that also saw fighting',()=>{
 it('leaves attacks on civilians out of the escalation index',()=>{
   // Fighting only: 22 records start in the last 60 days of the data.
   expect(haiti.trend.reduce((a,b)=>a+b)).toBe(22)
-  // 0, 9, 0, 13, 50 and 142 deaths in fighting. By hand: 4.963, 3.932, 2.639, 0, 2.303 and 0 for
-  // log(1 + deaths) from the newest, weighted 1, 1/2, 1/4 and so on, average 3.928. 55 x 3.928 / 4.435.
+  // 3, 9, 0, 13, 50 and 142 deaths in fighting. By hand: 4.963, 3.932, 2.639, 0, 2.303 and 1.386 for
+  // log(1 + deaths) from the newest, weighted 1, 1/2, 1/4 and so on, average 3.950. 55 x 3.950 / 4.435.
   expect(baseline(haiti).score).toBe(49)
 })
 it('adds the attacks to Haiti alone',()=>{

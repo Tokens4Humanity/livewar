@@ -14,9 +14,14 @@ const war=1000/12
 // Each month counts half as much as the month after it.
 // docs/escalation-index-test.md has the reason for both and the test against later deaths.
 const older=.5
+const monthStart=(asOf:string,ahead:number)=>Date.UTC(Number(asOf.slice(0,4)),Number(asOf.slice(5,7))-1+ahead,1)
 export function baseline(c:Conflict):Reading{
   if(c.emerging)return {score:0,velocity:null,kinetic:0,rhetoric:null,asOf:Date.parse(c.start),coverage:0}
-  const weights=c.deaths.map((_,i)=>older**(c.deaths.length-1-i))
+  const weights=c.deaths.map((_,i)=>{
+    const back=c.deaths.length-1-i,from=monthStart(c.asOf,-back),until=monthStart(c.asOf,1-back)
+    // A conflict that began during a month has only part of it.
+    return older**back*clamp((until-Date.parse(c.start))/(until-from))
+  })
   const typical=sum(c.deaths.map((n,i)=>Math.log1p(n)*weights[i]))/(sum(weights)||1)
   const score=Math.round(100*clamp(.55*typical/Math.log1p(war)))
   // The archive is one number. Where news is sparse, measure() lets it stand in for both readings.
