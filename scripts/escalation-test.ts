@@ -11,6 +11,7 @@ import {baseline,level} from '../worker/intelligence/escalation'
 //   npx tsx scripts/escalation-test.ts                          compare the rules (--months out.json saves the monthly figures)
 //   npx tsx scripts/escalation-test.ts --freeze out.json        save today's scores (--at 2026-11-01 for an earlier date)
 //   npx tsx scripts/escalation-test.ts --score out.json 2026-12 compare saved scores with the deaths of a later month
+//   npx tsx scripts/escalation-test.ts --new 2027-05            judge the rules on the months after November 2026
 //   npx tsx scripts/escalation-test.ts --check                  only check the committed catalog against the UCDP files
 // UCDP files are kept in work/ucdp, as scripts/catalog.py does. The first comparison downloads about 120 MB.
 const base='work/ucdp/',source='https://ucdp.uu.se/downloads/'
@@ -244,6 +245,25 @@ function unseen(conflicts:{id:string;codes:string[]}[],i:Issue){
   say('temporary code without a record, check whether UCDP replaced it',missing.flatMap(c=>c.codes.filter(code=>code.startsWith('XXX')).map(code=>c.id+' '+code)))
 }
 
+// The rule for new months, written before UCDP published December 2026. docs/escalation-index-test.md has the reasons.
+const SIX=6
+function verdict(set:Month[]){
+  const own=series(chosen,set),against=(r:Rule)=>{const v=series(r,set);return {name:r.name,mean:mean(v),ahead:v.filter((x,i)=>x>own[i]).length}}
+  if(against(former).mean>mean(own))return former.name+' returns'
+  const other=[planned,last].map(against).filter(r=>r.mean>mean(own)&&r.ahead>=5).sort((a,b)=>b.mean-a.mean)[0]
+  return other?other.name+' takes its place':'The rule stays'
+}
+async function judge(to:number,from:number){
+  const issues:Issue[]=[]
+  for(const m of span(from-6,to+1))issues.push(await issue(m))
+  const list=[chosen,former,planned,last],set=span(from,to+1).map(m=>casesAt(known(issues,m),m,tracks(inMonth(issues.find(i=>i.m===m)!))))
+  console.log('Scores and later deaths as UCDP first published them\nmonth    '+list.map(r=>r.name).join(' | '))
+  for(const m of set)console.log(labelOf(m[0].m),' ',list.map(r=>f3(ofMonth(r,m))).join('  '),' ',m.length+' conflicts')
+  console.log('mean     ',list.map(r=>f3(mean(series(r,set)))).join('  '))
+  for(const i of issues.slice(6))unseen(catalog.map(c=>({id:c.id,codes:c.ids})),i)
+  console.log(set.length<SIX?set.length+' of '+SIX+' months. Nothing is decided yet.':'By the first '+SIX+' months: '+verdict(set.slice(0,SIX)))
+}
+
 async function compare(){
   const {rows,all}=await load(),starts=span(named('2023-01'),named('2026-12')),split=starts.indexOf(named('2025-01'))
   const months=starts.map(m=>casesAt(all,m)),every=months.flat()
@@ -265,6 +285,7 @@ async function compare(){
   for(const [name,set] of periods){
     heading(name+': mean rank correlation with deaths of the next month')
     compareRules(set,undefined,[...rules,mixed,fixed])
+    console.log(chosen.name+' minus '+fixed.name.toLowerCase()+' '+versus(chosen,fixed,set))
   }
 
   heading('What decides, January 2025 to November 2026')
@@ -345,6 +366,11 @@ async function compare(){
   }
   heading('Input as UCDP first published it, revised deaths of the month after next, January 2025 to October 2026')
   compareRules(revised.slice(split,-1),c=>c.later)
+  const gains=first.slice(split).map((_,i)=>ofMonth(chosen,first[split+i])-ofMonth(former,first[split+i])),middle=mean(gains)
+  console.log('By month: mean gain over the former formula as first published, January 2025 to November 2026, '+signed(middle)+', standard deviation '+f3(Math.sqrt(sum(gains.map(g=>(g-middle)**2))/(gains.length-1)))+', behind in '+gains.filter(g=>g<0).length+' of '+gains.length+' months')
+  heading('What the rule for new months would have said on each run of '+SIX+' months already seen, as first published')
+  const said=span(0,first.length-SIX+1).map(i=>verdict(first.slice(i,i+SIX)))
+  console.log([...Map.groupBy(said,v=>v)].map(([v,n])=>v+': '+n.length).join(', '),'('+said.length+' runs that overlap)')
 
   for(const [kind,keep] of [['state-based UCDP conflict',(r:Row)=>r.state],['state-based UCDP conflict and non-state violence by country,',(r:Row)=>r.fighting]] as const){
     const byCode=[...Map.groupBy(rows.filter(keep),r=>r.code)].map(([id,events])=>track(id,0,events))
@@ -393,8 +419,9 @@ async function score(path:string,month:string){
   console.log()
   unseen(saved.conflicts,file)
 }
-const toFreeze=option('--freeze'),toScore=option('--score')
+const toFreeze=option('--freeze'),toScore=option('--score'),upTo=option('--new')
 if(toScore)await score(toScore,process.argv[process.argv.indexOf('--score')+2])
 else if(toFreeze)await freeze(toFreeze)
+else if(upTo)await judge(named(upTo),named(option('--from')??'2026-12'))
 else if(process.argv.includes('--check'))await load()
 else await compare()
