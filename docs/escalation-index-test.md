@@ -314,4 +314,5 @@ npx tsx scripts/escalation-test.ts
 ```
 
 The first run downloads about 120 MB from UCDP into `work/ucdp`, and each run takes about 15 seconds.
-It stops if the rebuilt input differs from the committed catalog, or if the choice period no longer gives the rules named here.
+`scripts/escalation-chart.mjs` draws the monthly figures.
+The run stops if the rebuilt input differs from the committed catalog, or if the choice period no longer gives the rules named here.
