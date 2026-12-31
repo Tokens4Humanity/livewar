@@ -208,7 +208,7 @@ A change in this score describes what was recorded. It is not a warning.
 
 ## Other checks
 
-| Mean rank correlation | Former formula | Last month | Average of deaths, 0.6 | Average of the log, 0.5 | The last minus the former |
+| Mean rank correlation | Former formula | Last month | Average of deaths, 0.6 | Average of the log, 0.5 | Average of the log minus the former formula |
 | --- | --- | --- | --- | --- | --- |
 | Input as first published, 2023-2024 | 0.741 | 0.797 | 0.832 | 0.829 | +0.089 (+0.068 to +0.108) |
 | Input as first published, 2025-2026 | 0.769 | 0.791 | 0.794 | 0.813 | +0.044 (+0.027 to +0.061) |
@@ -216,8 +216,8 @@ A change in this score describes what was recorded. It is not a warning.
 | Chosen without hindsight, 2025-2026 | 0.712 | 0.715 | 0.686 | 0.746 | +0.034 (+0.014 to +0.056) |
 | Deaths of days 31 to 60, 2025-2026 | 0.745 | 0.788 | 0.797 | 0.822 | +0.077 (+0.051 to +0.108) |
 
-- **Sudden rises.** No rule sees them coming. In 133 cases deaths in the next 30 days were at least three times those of the last 30. Those conflicts then stood at place 74 of 100 in the monthly order. The former formula had them at 47, last month's deaths at 46 and the average at 52.
-- **After a sudden rise.** In 73 cases the last 30 days had at least three times the deaths of the months before. Most fell back, to place 51. The former formula had them at 61, last month's deaths at 69 and the average at 55.
+- **Sudden rises.** No rule sees them coming. In 133 cases deaths in the next 30 days were at least three times those of the last 30. By those later deaths, the conflicts stood on average at place 74 of 100 in the monthly order. The former formula had them at 47, last month's deaths at 46 and the average at 52.
+- **After a sudden rise.** In 73 cases the last 30 days had at least three times the deaths of the months before. By the deaths that followed, they stood on average at place 51. The former formula had them at 61, last month's deaths at 69 and the average at 55.
 - **Source counts.** Giving 36% of the score to the number of sources, as the former formula did, lowers the average from 0.845 to 0.840. Nothing is lost without them.
 
 ## Limits
