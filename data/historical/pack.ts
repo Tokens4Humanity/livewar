@@ -25,7 +25,7 @@ export function assemble(c:Conflict,entries:Entry[]):WarEvent[]{
 export const ww1Source='https://www.theworldwar.org/learn/about-wwi/key-dates'
 export const ww2Source='https://encyclopedia.ushmm.org/content/en/article/world-war-ii-key-dates'
 export const vietnamSource='https://www.vietnamwar50th.com/assets/1/7/When_Did_the_Vietnam_War_Start_for_the_United_States.pdf'
-const empty={mode:'archive' as const,precision:'day' as const,flags:[],ids:[],trend:[],mentions:[],types:[],last:'',count:0,firstRecord:'',asOf:''}
+const empty={mode:'archive' as const,precision:'day' as const,flags:[],ids:[],trend:[],deaths:[],types:[],last:'',count:0,firstRecord:'',asOf:''}
 export const longWars:Conflict[]=[
   {...empty,id:'vietnam',name:'Vietnam War',label:'Vietnam',emblem:'helicopter',region:'Southeast Asia',center:[106.8,16.08],zoom:4.63,
     start:'1955-11-01T00:00:00Z',end:'1975-04-30T00:00:00Z',basis:'US advisory mission in Vietnam through the fall of Saigon',

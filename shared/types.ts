@@ -19,7 +19,7 @@ export interface Conflict {
   history?:{epoch:string; ucdpFirst:string; ucdpCount:number; milestones:WarEvent[]; regional?:{count:number;url:string;unmapped:number;monthOnly:number;yearOnly:number}}
   views?:ArchiveView[]; jumps?:ArchiveJump[]; emblem?:Model
   sourceKeys?:string[]
-  asOf:string; emerging?:boolean; shortOperation?:boolean; trend:number[]; mentions:number[]; types:number[]; subtitle?:string
+  asOf:string; emerging?:boolean; shortOperation?:boolean; trend:number[]; deaths:number[]; types:number[]; subtitle?:string
 }
 export type SourceRole='official'|'context'|'press'
 export interface Assessment {

@@ -6,7 +6,7 @@ import emerging from '../data/conflicts/emerging.json'
 import type {Conflict} from './types'
 export const monitored=([...emerging,...catalog] as Conflict[]).map(withHistory)
 export const datasetDate=catalog[0].asOf
-const empty={ids:[],keywords:[],basis:'Opening of hostilities',precision:'day' as const,mode:'archive' as const,last:'',firstRecord:'',count:0,asOf:'',trend:[],mentions:[],types:[]}
+const empty={ids:[],keywords:[],basis:'Opening of hostilities',precision:'day' as const,mode:'archive' as const,last:'',firstRecord:'',count:0,asOf:'',trend:[],deaths:[],types:[]}
 const originals:Conflict[]=[
   {...empty,id:'venezuela',name:'US operation in Venezuela',label:'Venezuela',flags:['ve','us'],region:'Americas',center:[-66.99,10.48],zoom:8.06,parties:['Venezuela','United States'],ids:['277'],start:'2026-01-03T03:46:00Z',end:'2026-01-03T08:29:00Z',precision:'minute',basis:'US authorization at 22:46 EST on 2 January, through the force returning over water',source:'https://www.govinfo.gov/content/pkg/DCPD-202600003/html/DCPD-202600003.htm',subtitle:'Operation Absolute Resolve · 3 January 2026',keywords:['caracas','maduro','absolute resolve','invasion','venezuela raid','usa','united states','captura','operation','january 3'],shortOperation:true},
   {...empty,id:'gulf',name:'Gulf War',label:'Kuwait',flags:['kw','iq','us'],region:'Middle East',center:[47.55,29.3],zoom:6.96,parties:['Iraq','Kuwait','US-led coalition'],start:'1990-08-02T00:00:00Z',end:'1991-02-28T05:00:00Z',source:'https://www.nam.ac.uk/explore/gulf-war',subtitle:'Invasion and liberation of Kuwait'},

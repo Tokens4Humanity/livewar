@@ -8,12 +8,19 @@ function signal(current:number,previous:number,peak:number){
   const change=clamp((current-previous)/Math.max(4,previous),-1,1)
   return Math.round(clamp(level+change*9,0,100))
 }
+// 1,000 deaths a year, where UCDP begins to call a conflict a war, is 55: the start of High.
+// On the same log scale a steady 10 a month is 30 (Elevated) and 630 is 80 (Critical).
+const war=1000/12
+// Each month counts half as much as the month after it.
+// docs/escalation-index-test.md has the reason for both and the test against later deaths.
+const older=.5
 export function baseline(c:Conflict):Reading{
   if(c.emerging)return {score:0,velocity:null,kinetic:0,rhetoric:null,asOf:Date.parse(c.start),coverage:0}
-  const cur=sum(c.trend.slice(-30)),before=sum(c.trend.slice(0,30))
-  const mentions=sum(c.mentions.slice(-30)),prev=sum(c.mentions.slice(0,30))
-  const velocity=signal(mentions,prev,320),kinetic=signal(cur,before,230)
-  return {score:Math.round(kinetic*.64+velocity*.36),kinetic,velocity,rhetoric:null,asOf:Date.parse(c.asOf+'T23:59:59Z'),coverage:0}
+  const weights=c.deaths.map((_,i)=>older**(c.deaths.length-1-i))
+  const typical=sum(c.deaths.map((n,i)=>Math.log1p(n)*weights[i]))/(sum(weights)||1)
+  const score=Math.round(100*clamp(.55*typical/Math.log1p(war)))
+  // The archive is one number. Where news is sparse, measure() lets it stand in for both readings.
+  return {score,kinetic:score,velocity:score,rhetoric:null,asOf:Date.parse(c.asOf+'T23:59:59Z'),coverage:0}
 }
 // Count a syndicated headline once. Average rhetoric by perspective, so prolific
 // publishers cannot increase their side's weight simply by publishing more often.

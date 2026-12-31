@@ -104,7 +104,7 @@ def make():
         km=25 if step==.25 else 55 if step==.5 else 110 if p==4 else 220
         pos=round(x/step)*step,round(y/step)*step
         if kind!='3':places[slug][a['country']]+=1
-        (attacks if kind=='3' else data)[slug].append([date,*pos,region,event_type(a['source_headline']),actors,km,int(a['id']),sources,int(a['date_prec'] or 1),a['date_end'][:10],min(16,int(a['number_of_sources'] or '1'))])
+        (attacks if kind=='3' else data)[slug].append([date,*pos,region,event_type(a['source_headline']),actors,km,int(a['id']),sources,int(a['date_prec'] or 1),a['date_end'][:10],int(a['best'])])
     for c in theaters:
         slug=c['id']
         r=sorted(data[slug])
@@ -119,7 +119,8 @@ def make():
         c['count']=len(r)+len(hits)
         c['asOf']=str(cutoff)
         points=[0]*60
-        counts=[0]*60
+        # Deaths in fighting for the last six 30-day months, oldest first, or since the conflict began.
+        dead=[0]*min(6,(cutoff-start).days//30+1)
         units=[0]*6
         strings={}
         def intern(s):
@@ -129,13 +130,13 @@ def make():
             date,x,y,reg,what,who,km,eid,sources,prec,end,_=event
             return [(day(date)-start).days,x,y,intern(reg),what,intern(who),km,eid,intern(sources),prec,max(0,(day(end)-day(date)).days) if end else 0]
         # These arrays feed the escalation baseline. They count fighting only.
-        for date,_,_,_,what,*_,amount in r:
+        for date,_,_,_,what,*_,best in r:
             ago=(cutoff-day(date)).days
+            if ago//30<len(dead):dead[-1-ago//30]+=best
             if 0<=ago<60:
                 points[59-ago]+=1
-                counts[59-ago]+=amount
                 if ago<30:units[what]+=1
-        c.update(trend=points,mentions=counts,types=units)
+        c.update(trend=points,deaths=dead,types=units)
         pack={'names':[],'rows':[packed(e) for e in r]}
         if hits:
             # Each attack ends with UCDP's type of violence. The list stays apart from the

@@ -227,6 +227,71 @@ A change in this score describes what was recorded. It is not a warning.
 - UCDP revises its figures and records some places better than others. A conflict with few reports can score low while people are dying.
 - Neighboring months and the same 36 conflicts repeat, so there is less independent information here than 808 conflict-months suggest.
 
+# Effect on the site
+
+`baseline()` now returns the average of the log.
+In all 1,533 conflict-months it gives exactly the score of the rule tested above.
+The part that reads the news did not change.
+
+`measure()` blends the archive into two readings, kinetic activity and news velocity.
+The archive used to give a separate number for each, from events and from sources.
+Now it gives one number, from deaths, and that number stands in for both where news is sparse.
+A page with no news shows its news velocity as unavailable.
+
+The table has every conflict in the archive.
+Deaths are in fighting, in 30-day months from 4 June to 30 November 2026.
+The live scores are the site's own readings of 31 December 2026 at 14:51 UTC, worked out again with each formula from the same news.
+Changes of level are in bold.
+
+| Conflict | Deaths by month, oldest first | Archive score | Live score |
+| --- | --- | --- | --- |
+| Ukraine | 4,937 · 5,835 · 6,373 · 6,165 · 582 · 4,734 | 98 to 99, Critical | 87 to 87, Critical |
+| Yemen | 42 · 263 · 2,191 · 2,459 · 1,438 · 898 | 99 to 87, Critical | 90 to 87, Critical |
+| Sudan | 186 · 245 · 191 · 148 · 646 · 317 | 74 to 72, High | 83 to 82, Critical |
+| Pakistan | 283 · 372 · 266 · 421 · 283 · 367 | **82 to 72, Critical to High** | 68 to 65, High |
+| Nigeria | 240 · 230 · 612 · 160 · 654 · 206 | 72 to 70, High | 77 to 76, High |
+| Somalia | 322 · 295 · 136 · 189 · 153 · 365 | 63 to 69, High | 44 to 45, Elevated |
+| Ethiopia | 359 · 221 · 145 · 563 · 490 · 172 | 76 to 69, High | 77 to 75, High |
+| Balochistan | 161 · 251 · 207 · 256 · 205 · 278 | 78 to 68, High | 77 to 74, High |
+| Mexico | 208 · 210 · 197 · 250 · 234 · 172 | **92 to 66, Critical to High** | 61 to 55, High |
+| Gaza | 125 · 196 · 82 · 123 · 146 · 156 | **85 to 62, Critical to High** | 64 to 58, High |
+| Myanmar | 88 · 79 · 122 · 155 · 127 · 170 | 71 to 62, High | 52 to 50, Elevated |
+| DR Congo | 117 · 78 · 54 · 67 · 157 · 130 | **83 to 59, Critical to High** | 63 to 57, High |
+| Mali | 59 · 252 · 79 · 178 · 62 · 118 | **83 to 58, Critical to High** | 65 to 58, High |
+| Burkina Faso | 269 · 167 · 116 · 24 · 29 · 126 | **84 to 53, Critical to Elevated** | **57 to 47, High to Elevated** |
+| Ecuador | 25 · 39 · 81 · 68 · 86 · 61 | **67 to 52, High to Elevated** | 43 to 39, Elevated |
+| Haiti | 0 · 9 · 0 · 13 · 50 · 142 | 48 to 49, Elevated | 39 to 40, Elevated |
+| Syria | 34 · 7 · 14 · 31 · 36 · 26 | 52 to 41, Elevated | 62 to 59, High |
+| Mozambique | 34 · 48 · 0 · 8 · 10 · 60 | 46 to 39, Elevated | 65 to 63, High |
+| Niger | 214 · 59 · 27 · 61 · 19 · 13 | 43 to 38, Elevated | 44 to 43, Elevated |
+| Cameroon | 34 · 33 · 10 · 17 · 26 · 21 | 42 to 38, Elevated | 52 to 52, Elevated |
+| SE Iran | 42 · 18 · 10 · 29 · 19 · 7 | 31 to 32, Elevated | 34 to 34, Elevated |
+| South Sudan | 0 · 2 · 0 · 0 · 23 · 28 | **8 to 32, Low to Elevated** | 39 to 45, Elevated |
+| Central Africa | 28 · 2 · 9 · 4 · 10 · 9 | 19 to 28, Low | 44 to 47, Elevated |
+| Lebanon | 268 · 23 · 22 · 40 · 4 · 5 | 23 to 27, Low | 55 to 56, High |
+| Afghanistan | 2 · 9 · 32 · 71 · 8 · 3 | 25 to 26, Low | 43 to 43, Elevated |
+| Iraq | 6 · 7 · 2 · 6 · 7 · 4 | 15 to 22, Low | 44 to 45, Elevated |
+| Border conflict | 0 · 0 · 0 · 26 · 23 · 1 | 7 to 20, Low | 24 to 29, Low |
+| Kenya | 0 · 16 · 0 · 0 · 0 · 16 | **43 to 19, Elevated to Low** | 38 to 31, Elevated |
+| Iran | 11 · 68 · 23 · 3 · 0 · 5 | **38 to 18, Elevated to Low** | 67 to 62, High |
+| Philippines | 2 · 8 · 10 · 15 · 4 · 1 | 13 to 17, Low | 24 to 25, Low |
+| Kashmir | 1 · 2 · 1 · 4 · 4 · 2 | 10 to 16, Low | 41 to 42, Elevated |
+| West Papua | 6 · 4 · 10 · 7 · 8 · 0 | 0 to 13, Low | 20 to 25, Low |
+| Patani | 5 · 8 · 2 · 5 · 6 · 0 | 0 to 11, Low | 15 to 21, Low |
+| Colombia | 32 · 19 · 54 · 19 · 0 · 0 | 0 to 10, Low | 57 to 60, High |
+| Central India | 0 · 0 · 0 · 2 · 0 · 0 | 0 to 2, Low | 21 to 22, Low |
+| Benin | 0 · 6 · 0 · 0 · 0 · 0 | 0 to 1, Low | 11 to 12, Low |
+
+In the archive score ten conflicts change level, and in the live score one does.
+Cuba keeps its score, because it has no archive.
+
+- **Gaza, Mexico, DR Congo, Pakistan and Mali** had between 82 and 92 from the number of events and sources. UCDP recorded between 118 and 367 deaths in fighting there in the last month, which is the rate of a war and far from the 630 a month where Critical begins. As everywhere in this index, attacks on civilians are not in that count.
+- **Burkina Faso** goes from High to Elevated on the page. Deaths in fighting fell to 24 and 29 in two of the last three months and then went up to 126. One more month like the last would bring its archive score back to High.
+- **Ecuador** averages 67 deaths a month with these weights, below the 83 where High begins.
+- **South Sudan** goes up. Its last two months had two events and then one, with 23 and 28 deaths. The former formula scored the number of events and took points away for the fall.
+- **Iran and Kenya** go down in the archive. Recorded deaths in the war with Iran have almost stopped since September. Kenya had two months with 16 deaths and four with none.
+- **Colombia, Thailand and West Papua** no longer fall to zero when the last month has no record.
+
 # Scores saved for the blind test
 
 [escalation-scores-2026-12-31.json](escalation-scores-2026-12-31.json) holds, for 36 conflicts and from data through 30 November 2026, the scores of the average of the log, the plain average and the former formula, and the deaths of the last 30 days.

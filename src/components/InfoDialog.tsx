@@ -100,8 +100,9 @@ function Methods(){
       </details>
       <details className="method"><summary>Escalation and outlook</summary>
         <p>The 0–100 score combines kinetic reports (50%), news velocity (30%) and rhetoric (20%). It compares the last 72 hours with the previous 72. Repeated headlines are grouped. GDELT events appear on the map but do not count as kinetic reports. The score can read low where press coverage is thin. Each reporting perspective has equal weight for tone.</p>
-        <p>Sparse coverage gives more weight to the historical baseline of 30-day UCDP event counts (64%) and source mentions (36%). Thresholds are 30 for elevated, 55 for high and 80 for critical.</p>
-        <p>The baseline and the sparklines count UCDP records of fighting only. Attacks on civilians do not change them.</p>
+        <p>Where news is sparse, the UCDP baseline carries more of the score. It averages the deaths recorded in fighting over six months on a log scale, and each month counts half as much as the month after it. A steady 10 deaths a month scores 30, where elevated begins. About 83 a month, or 1,000 a year, scores 55, where high begins. About 630 a month scores 80, where critical begins.</p>
+        <p>The baseline was tested against the deaths of the following 30 days, from January 2023 to November 2026. The part that reads the news has not been tested. A higher baseline means more recorded deaths, not that deaths will rise. <External url="https://github.com/Tokens4Humanity/livewar/blob/main/docs/escalation-index-test.md">Test and results</External></p>
+        <p>The baseline and the sparklines use UCDP records of fighting only. Attacks on civilians do not change them.</p>
         <p>Outlook percentages are speculative weights for the next 72 hours. Each estimate lists its sources and method.</p>
       </details>
       <details className="method"><summary>Conflict data and licenses</summary>

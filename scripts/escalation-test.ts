@@ -89,7 +89,7 @@ const tracks=(rows:Row[]):Track[]=>{
 }
 const MONTH=30
 const total=(events:Entry[],from:number,to:number)=>events.reduce((s,e)=>e.day>=from&&e.day<to?s+e.deaths:s,0)
-type Input=Conflict&{deaths:number[]}
+type Input=Conflict&{mentions:number[]}
 function inputAt({id,start,events}:Track,t:number):Input{
   const trend=Array<number>(60).fill(0),mentions=Array<number>(60).fill(0)
   for(const e of events)if(e.day>=t-60&&e.day<t){trend[e.day-t+60]++;mentions[e.day-t+60]+=e.sources}

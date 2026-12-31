@@ -3,7 +3,7 @@ import {view} from './pack'
 
 // A reviewed public replay can span multiple closed source periods. Store their
 // stable keys with the D1 metadata, independently of the visitor-facing clock.
-const base={mode:'archive' as const,precision:'day' as const,flags:[],trend:[],mentions:[],types:[],last:'',count:0,firstRecord:'',asOf:''}
+const base={mode:'archive' as const,precision:'day' as const,flags:[],trend:[],deaths:[],types:[],last:'',count:0,firstRecord:'',asOf:''}
 export const imports:Conflict[]=[
   {...base,id:'korea',name:'Korean War',label:'Korea',emblem:'medium',region:'East Asia',
     ids:['235'],sourceKeys:['ucdp/235-1949'],center:[127.6,38.2],zoom:4.94,
