@@ -3,6 +3,7 @@
 This file is a plan first and a result second.
 The plan was written and committed on 31 December 2026, before the test ran with the project's own code.
 Results are added below it in later commits, and the plan itself stays as it is.
+Only the wording of one sentence, the first under "Question", changed later.
 
 ## Not a blind test
 
@@ -22,7 +23,7 @@ The only blind test is the future, and the last section of the plan prepares it.
 
 ## Question
 
-The archive part of the index is `baseline()` in [escalation.ts](../worker/intelligence/escalation.ts).
+The function `baseline()` in [escalation.ts](../worker/intelligence/escalation.ts) gives the archive part of the index.
 It scores a conflict from UCDP records alone: event counts of the last 30 days against the 30 before, and the same for the number of sources.
 `measure()` then blends that score with three days of news.
 
