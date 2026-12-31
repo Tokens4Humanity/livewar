@@ -103,3 +103,31 @@ On 31 December 2026 the scores of the chosen rule, of the formula in use before 
 UCDP usually publishes December around 21 January 2027.
 The same script then compares the saved scores with the deaths of December 2026 and of each later month.
 Whatever this test decides, that comparison is reported here.
+
+# Result of the plan as written
+
+First run, 31 December 2026, with `npx tsx scripts/escalation-test.ts`.
+The rebuilt input equals the committed catalog for all 36 conflicts.
+There are 1,533 conflict-months: 47 month starts with 27 to 36 conflicts in each.
+
+In 2023 and 2024 every average of deaths came out between 0.859 and 0.868.
+The plan's rule for near ties chose rule 4, the average of deaths, with a share of 0.6.
+
+January 2025 to November 2026, 23 month starts:
+
+| Order given by | Mean rank correlation | Minus the current formula, 95% interval over months |
+| --- | --- | --- |
+| Current formula | 0.787 | |
+| No points for a rise | 0.810 | +0.023 (+0.013 to +0.032) |
+| Last month | 0.816 | +0.029 (+0.017 to +0.042) |
+| Average of deaths, share 0.6 | 0.820 | +0.033 (+0.009 to +0.057) |
+
+The four conditions hold:
+
+1. The gain is +0.033 and its interval over months is above zero. Drawing conflicts instead of months, the interval is wider and includes zero: -0.013 to +0.084.
+2. Leaving out one conflict, the gain stays between +0.023 and +0.044. Without Ukraine, Sudan, Gaza and Mexico, which hold 76% of the deaths, it is +0.035 (+0.001 to +0.070).
+3. It is 0.004 above last month's deaths, which is no real difference (-0.020 to +0.027).
+4. The levels put 79.0% of pairs in order, against 77.8%.
+
+One of the checks that do not decide went the other way.
+On the UCDP conflicts chosen without hindsight, about 64 in each month, the average of deaths did worse than the current formula in the judgment period: 0.686 against 0.712, a difference of -0.025 (-0.062 to +0.010).
