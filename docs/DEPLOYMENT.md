@@ -56,6 +56,17 @@ FROM headline_translations WHERE english IS NULL GROUP BY language, failure;
 
 Local `npm run dev` disables inference. `npm run dev -- --translate` connects just the AI binding remotely and keeps D1, R2, the queue and email local. The simulation-only mode never calls Workers AI.
 
+### UCDP releases
+
+List the Candidate files in [ucdp-candidates.json](../data/conflicts/ucdp-candidates.json) and set the cutoff in [catalog.py](../scripts/catalog.py), always the last day of a month. Rebuild the catalog, then check it.
+
+```sh
+python3 scripts/catalog.py
+npx tsx scripts/escalation-test.ts --check
+```
+
+The second command adds up the events and deaths of every conflict again with separate code and stops at the first difference. The unit tests hold the deaths of three conflicts only. Follow the next section for the packs.
+
 ### Historical packs
 
 The loader reads bundled history and writes versioned copies to R2. When changing a pack, increment `edition` in [storage.ts](../worker/storage.ts), rebuild and verify the corresponding `/api/packs/history/:id` or `/api/packs/territory/:id` response after the next cycle. Preserve previous packs for rollback.
