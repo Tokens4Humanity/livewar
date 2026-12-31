@@ -131,3 +131,122 @@ The four conditions hold:
 
 One of the checks that do not decide went the other way.
 On the UCDP conflicts chosen without hindsight, about 64 in each month, the average of deaths did worse than the current formula in the judgment period: 0.686 against 0.712, a difference of -0.025 (-0.062 to +0.010).
+
+# Change to the plan
+
+The first run passed its own conditions, and the rule it chose is still not good enough to use.
+A plain average is ruled by its largest month.
+The fighting between Iran and Israel in June 2025 left 1,218 deaths, and almost none followed.
+The plain average still put that conflict at High on 1 October, and the average of the log put it at Low.
+On conflicts chosen without hindsight, the plain average did worse than the formula it would replace.
+New short wars will enter this site, so that check matters more than the plan assumed.
+
+The plan preferred the plain average among near ties only because it is easier to read.
+That preference is dropped.
+Nothing else changes: the same choice period and the same rule for near ties now give the average of the log of deaths, with a share of 0.5.
+It was already one of the plan's candidates, and the two earlier rebuilds had used the same average with a share of 0.6.
+
+This was decided after seeing the judgment period, so the figures below are a description and not a confirmation.
+Both averages are in the saved scores, and new months will judge them.
+
+# Result
+
+January 2025 to November 2026, 23 month starts.
+"Former formula" is the one in use until 31 December 2026.
+
+| Order given by | Mean rank correlation | Minus the former formula, 95% interval over months | Better in |
+| --- | --- | --- | --- |
+| Former formula | 0.787 | | |
+| No points for a rise | 0.810 | +0.023 (+0.013 to +0.032) | 19 of 23 |
+| Last month | 0.816 | +0.029 (+0.017 to +0.042) | 18 of 23 |
+| Average of deaths, share 0.6 | 0.820 | +0.033 (+0.009 to +0.057) | 16 of 23 |
+| **Average of the log of deaths, share 0.5** | **0.845** | **+0.057 (+0.041 to +0.075)** | **20 of 23** |
+
+In 2023 and 2024, where the share was chosen, the former formula had 0.760 and the average of the log had 0.867.
+
+The four conditions for the average of the log:
+
+1. Its gain is above zero over months, and also when conflicts are drawn instead: +0.027 to +0.095.
+2. Leaving out one conflict, the gain stays between +0.049 and +0.063. Without Ukraine, Sudan and Gaza, which hold 72% of the deaths, it is +0.060. Without Mexico as well (76%), it is +0.065 (+0.042 to +0.091), with 0.730 for the former formula and 0.795 for the average.
+3. It is above last month's deaths by 0.029 (+0.014 to +0.043).
+4. The levels put 79.8% of pairs in order, against 77.8%. The difference is 2.0 points (1.3 to 2.7).
+
+The result does not come from the largest wars.
+They make every rule look better, by about 0.05.
+
+## Do the levels separate conflicts?
+
+Deaths of the next 30 days, by the level at the start of the month, January 2025 to November 2026:
+
+| Level | Former formula: conflict-months, median deaths, middle half | Average of the log: conflict-months, median deaths, middle half |
+| --- | --- | --- |
+| Critical | 115, 306 deaths (172 to 1,693) | 51, 2,038 deaths (655 to 6,226) |
+| High | 253, 124 deaths (41 to 231) | 229, 191 deaths (124 to 295) |
+| Elevated | 228, 17 deaths (6 to 33) | 290, 25 deaths (13 to 46) |
+| Low | 212, 4 deaths (0 to 13) | 238, 4 deaths (1 to 10) |
+
+With the former formula, 60% of conflict-months at High went on at a rate of 1,000 deaths a year or more.
+With the average it is 87%.
+Ukraine and Mexico were Critical in all 47 months under the former formula, because it stops counting at 230 events and 320 sources in 30 days.
+With the average only Ukraine is.
+
+## Does a rise in the score say that deaths will rise?
+
+No, with either rule.
+In the months with at least 25 deaths around the date, January 2025 to November 2026, deaths then went up:
+
+| | Former formula | Average of the log |
+| --- | --- | --- |
+| After a rise of 5 points or more | 95 of 212 (45%) | 34 of 118 (29%) |
+| After a fall of 5 points or more | 115 of 192 (60%) | 67 of 82 (82%) |
+| After neither | 92 of 160 (57%) | 201 of 364 (55%) |
+
+A month with many deaths is more often followed by a month with fewer.
+The former formula added up to 9 points for such a rise, which is why it does better without them.
+A change in this score describes what was recorded. It is not a warning.
+
+## Other checks
+
+| Mean rank correlation | Former formula | Last month | Average of deaths, 0.6 | Average of the log, 0.5 | The last minus the former |
+| --- | --- | --- | --- | --- | --- |
+| Input as first published, 2023-2024 | 0.741 | 0.797 | 0.832 | 0.829 | +0.089 (+0.068 to +0.108) |
+| Input as first published, 2025-2026 | 0.769 | 0.791 | 0.794 | 0.813 | +0.044 (+0.027 to +0.061) |
+| Chosen without hindsight, 2023-2024 | 0.684 | 0.715 | 0.731 | 0.769 | +0.085 (+0.069 to +0.102) |
+| Chosen without hindsight, 2025-2026 | 0.712 | 0.715 | 0.686 | 0.746 | +0.034 (+0.014 to +0.056) |
+| Deaths of days 31 to 60, 2025-2026 | 0.745 | 0.788 | 0.797 | 0.822 | +0.077 (+0.051 to +0.108) |
+
+- **Sudden rises.** No rule sees them coming. In 133 cases deaths in the next 30 days were at least three times those of the last 30. Those conflicts then stood at place 74 of 100 in the monthly order. The former formula had them at 47, last month's deaths at 46 and the average at 52.
+- **After a sudden rise.** In 73 cases the last 30 days had at least three times the deaths of the months before. Most fell back, to place 51. The former formula had them at 61, last month's deaths at 69 and the average at 55.
+- **Source counts.** Giving 36% of the score to the number of sources, as the former formula did, lowers the average from 0.845 to 0.840. Nothing is lost without them.
+
+## Limits
+
+- Only the archive part was tested. It is about a third of a live score when news coverage is full, and up to about three quarters when there is little. Nobody has tested the news part over time.
+- The order of conflicts was tested, not the number of deaths to expect.
+- Deaths are not the only meaning of escalation. Displacement, hunger, attacks on civilians and threats are not in this measure.
+- UCDP revises its figures and records some places better than others. A conflict with few reports can score low while people are dying.
+- Neighboring months and the same 36 conflicts repeat, so there is less independent information here than 808 conflict-months suggest.
+
+# Scores saved for the blind test
+
+[escalation-scores-2026-12-31.json](escalation-scores-2026-12-31.json) holds, for 36 conflicts and from data through 30 November 2026, the scores of the average of the log, the plain average and the former formula, and the deaths of the last 30 days.
+Cuba is not in it, because the archive has no record of it.
+
+When UCDP publishes December, around 21 January 2027, this command downloads the file and prints the four rank correlations:
+
+```sh
+npx tsx scripts/escalation-test.ts --score docs/escalation-scores-2026-12-31.json 2026-12
+```
+
+For later months, change the last word to `2027-01`, `2027-02` and so on.
+One month says little: the 95% interval of the gain above comes from 23.
+The same command on scores saved for 1 November and the deaths of November gives the figures of that month in the comparison.
+
+# Repeat the comparison
+
+```sh
+npx tsx scripts/escalation-test.ts
+```
+
+The first run downloads about 120 MB from UCDP into `work/ucdp`, and each run takes about 15 seconds.
+It stops if the rebuilt input differs from the committed catalog, or if the choice period no longer gives the rules named here.
