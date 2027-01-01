@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import {monitored} from '../../shared/catalog'
 import type {Conflict} from '../../shared/types'
 import {level} from '../../worker/intelligence/escalation'
-import {store,useStore,isSmall} from '../app/store'
+import {store,useStore,isSmall,useBlocYear} from '../app/store'
 import {archivePeriod,useArchiveRows} from '../app/archive'
 import {Duration,Flags,Score} from '../components/Shared'
 import {earthStyle,localDetail,styleOptions} from './style'
@@ -18,7 +18,7 @@ import {useBlocLayer,blocColors} from './layers/blocs'
 import {useForcesLayer} from './layers/forces'
 import {measures} from '../../shared/forces'
 import {format,useRanking} from '../components/Forces'
-import {blocsOf} from '../../shared/blocs'
+import {blocs,blocsOf,membersIn} from '../../shared/blocs'
 import {countryName} from '../components/Blocs'
 import {lazy,Suspense} from 'react'
 const TheaterLayers=lazy(()=>import('./layers/TheaterLayers'))
@@ -77,15 +77,17 @@ function Pins({map}:{map:MapGL}){
 }
 const none:string[]=[]
 function BlocTip({map}:{map:MapGL}){
-  const chosen=useStore(s=>s.selected||s.page==='archive'?none:s.blocs)
+  const chosen=useStore(s=>s.selected||s.page==='archive'&&s.archiveDate===null?none:s.blocs)
+  const year=useBlocYear()
   // On Forces the blocs only outline their members, over the shading of the measure.
   const forces=useStore(s=>s.page==='forces')
-  const hover=useBlocLayer(map,chosen,forces)
+  const hover=useBlocLayer(map,chosen,forces,year)
   if(!hover||forces)return null
-  const all=blocsOf(hover.code)
+  const all=year===null?blocsOf(hover.code):blocs.filter(b=>{const m=membersIn(b,year);return m.dated.includes(hover.code)||m.undated.includes(hover.code)})
+  const unsure=(id:string)=>year!==null&&membersIn(blocs.find(b=>b.id===id)!,year).undated.includes(hover.code)
   return <div className="bloc-tip glass" role="tooltip" style={{left:hover.x+14,top:hover.y+14}}>
-    <strong>{countryName(hover.code)}</strong>
-    <div>{all.map(b=><span key={b.id}>{chosen.includes(b.id)&&<i style={{background:blocColors[chosen.indexOf(b.id)]}}/>}{b.name}</span>)}{!all.length&&<em>In none of the listed blocs</em>}</div>
+    <strong>{countryName(hover.code)}{year!==null&&' · '+year}</strong>
+    <div>{all.map(b=><span key={b.id}>{chosen.includes(b.id)&&<i style={{background:blocColors[chosen.indexOf(b.id)]}}/>}{b.name}{unsure(b.id)&&' (joining year not recorded)'}</span>)}{!all.length&&<em>In none of the listed blocs</em>}</div>
   </div>
 }
 function ForcesTip({map}:{map:MapGL}){

@@ -18,6 +18,7 @@ import {blocColors} from '../globe/layers/blocs'
 import {partyTo,blocById} from '../../shared/blocs'
 import {SearchSelect,optionsOf} from './SearchSelect'
 import {ForcesPanel} from './Forces'
+import {BlocCard} from './BlocCard'
 import {SinceVisit,TrendTabs,TrendTag,type TrendFilter} from './Insights'
 import {trendOf} from '../../shared/insight'
 function navigate(action:()=>void){
@@ -121,12 +122,13 @@ function Catalog(){
 }
 export function Sidebar(){
   const sel=useStore(s=>s.selected),collapsed=useStore(s=>s.collapsed),expanded=useStore(s=>s.expanded)
+  const card=useStore(s=>s.page==='active'?s.card:null)
   return <>
     {collapsed?<button title="Open panel" aria-label="Open panel" className="glass reopen" onClick={()=>store().set({collapsed:false,expanded:archiveDrawer()})}><PanelLeftOpen size={19}/>{sel?.mode==='archive'&&<span>{sel.name}</span>}</button>:
     <aside className={'rail glass '+(sel?'detail':'')+(expanded?' expanded':'')} aria-label={sel?'Conflict analysis':'Browse conflicts'}>
       <PanelGrip expanded={expanded}/>
       {!sel&&<div className="rail-head"><Brand/><button title="Collapse panel" aria-label="Collapse panel" className="plain-btn" onClick={()=>store().set({collapsed:true,hovered:null})}><PanelLeftClose size={18}/></button></div>}
-      {sel?<Details key={sel.id} c={sel}/>:<Catalog/>}
+      {sel?<Details key={sel.id} c={sel}/>:card?<BlocCard key={card} id={card}/>:<Catalog/>}
       <footer><a className="creator" href="https://tokens4humanity.com/" target="_blank" rel="noopener noreferrer" aria-label="Created by Tokens4Humanity">Created by <span><img src="/tokens.webp" alt="Tokens4Humanity"/></span></a><button onClick={()=>store().set({section:'alerts'})}><Bell size={14}/>Alert me</button></footer>
       <button className="mobile mobile-panel-toggle" aria-label={expanded?'Show map':'Expand list'} onClick={()=>resizePanel(!expanded)}>{expanded?<ChevronDown size={18}/>:<ChevronUp size={18}/>}</button>
     </aside>}

@@ -8,8 +8,9 @@ const byIso3=new Map(Object.entries(countries).map(([code,c])=>[c.iso3,code]))
 const positive=(v:unknown):v is number=>typeof v==='number'&&v>0
 export function parseWorldBank(field:Indicator,body:any):Fact[]{
   return (body?.[1]??[]).flatMap((r:any):Fact[]=>{
-    const code=String(r.country?.id).toLowerCase()
-    return world.has(code)&&positive(r.value)?[{code,field,value:r.value,year:Number(r.date)}]:[]
+    // "1W" is the World Bank's world total, which bloc shares are measured against.
+    const code=r.country?.id==='1W'?'world':String(r.country?.id).toLowerCase()
+    return (world.has(code)||code==='world')&&positive(r.value)?[{code,field,value:r.value,year:Number(r.date)}]:[]
   })
 }
 // The nine states with nuclear weapons, by the ISO code Our World in Data uses.

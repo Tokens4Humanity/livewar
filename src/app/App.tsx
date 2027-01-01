@@ -21,17 +21,25 @@ export function App(){
   useLive()
   const collapsed=useStore(s=>s.collapsed),chosen=useStore(s=>s.selected),replay=useStore(s=>s.replay)
   const inClip=useStore(s=>!!s.clip)
-  const page=useStore(s=>s.page),section=useStore(s=>s.section),blocs=useStore(s=>s.blocs)
+  const page=useStore(s=>s.page),section=useStore(s=>s.section),blocs=useStore(s=>s.blocs),card=useStore(s=>s.card)
   const measure=useStore(s=>s.measure),compare=useStore(s=>s.compare)
+  const archiveDate=useStore(s=>s.archiveDate)
   const eraHeight=useStore(s=>s.page==='archive'&&!s.selected?s.eraHeight:0),embed=useStore(s=>s.embed)
+  // Membership changes published by the daily check apply to every view.
+  useEffect(()=>store().loadBlocUpdates(),[])
   // The chosen blocs live in the address, so a comparison can be shared.
   useEffect(()=>{
     const url=new URL(location.href)
     if(!chosen&&page==='forces')return
-    if(blocs.length&&!chosen&&page==='active')url.searchParams.set('blocs',blocs.join(','))
+    if(blocs.length&&!chosen&&(page==='active'||page==='archive'&&archiveDate!==null))url.searchParams.set('blocs',blocs.join(','))
     else url.searchParams.delete('blocs')
+    // A card belongs to Active and to a bloc still on the map.
+    const open=card&&!chosen&&page==='active'&&blocs.includes(card)?card:null
+    if(card&&!open)store().set({card:null})
+    if(open)url.searchParams.set('card',open)
+    else url.searchParams.delete('card')
     if(url.href!==location.href)history.replaceState(null,'',url.pathname+url.search.replace(/%2C/g,',')+url.hash)
-  },[blocs,chosen,page])
+  },[blocs,chosen,page,card,archiveDate])
   // The open measure and the compared countries also live in the address.
   useEffect(()=>{
     if(chosen||page!=='forces')return
@@ -72,6 +80,7 @@ export function App(){
       else if(s.embed)return
       else if(s.expanded)resizePanel(false)
       else if(s.comparison)s.compareMaps(null)
+      else if(s.card)s.openCard(null)
       else if(s.collapsed)s.set({collapsed:false})
       else if(s.selected)s.select(null)
     }
@@ -82,7 +91,7 @@ export function App(){
   return <main className={'app'+(collapsed?' collapsed':'')+(chosen?' selected':'')+(replay?' replay':'')+(inClip?' in-clip':'')+(!chosen&&page==='archive'?' browsing-archive':'')+(!chosen&&page==='forces'?' browsing-forces':'')}
     style={eraHeight?{'--era-height':eraHeight+'px'} as CSSProperties:undefined}>
     <Globe/><Controls/><Sidebar/>
-    {!chosen&&page!=='archive'&&<Blocs legend={page==='active'}/>}
+    {!chosen&&(page!=='archive'||archiveDate!==null)&&<Blocs legend={page!=='forces'}/>}
     {!chosen&&page==='forces'&&<ForcesCompare/>}
     {chosen&&<><MapContext c={chosen}/><Timeline key={chosen.id} c={chosen}/></>}
     {!chosen&&page==='archive'&&<Era/>}
