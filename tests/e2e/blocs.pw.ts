@@ -82,3 +82,33 @@ test('conflict labels follow the parties in each conflict panel, not its flags',
   await expect(row('Hezbollah').locator('.bloc-tag')).toHaveCount(0)
   await expect(row('Hezbollah')).toHaveClass(/apart/)
 })
+
+test('a bloc card lists members, world shares, changes and linked conflicts',async({page})=>{
+  await page.route('**/api/world',r=>r.fulfill({json:{facts:[
+    {code:'world',field:'population',value:8e9,year:2025,checked:Date.parse('2026-12-30')},
+    ...['br','ru','in','cn','za','eg','et','ir','ae','id'].map(code=>({code,field:'population',value:3.2e8,year:2025,checked:1}))
+  ]}}))
+  await page.goto('/?blocs=brics')
+  await page.getByRole('button',{name:'Blocs',exact:true}).click()
+  await page.getByRole('button',{name:'BRICS card',exact:true}).click()
+  await expect(page).toHaveURL(/blocs=brics&card=brics$/)
+  const card=page.getByRole('region',{name:'BRICS card'})
+  await expect(card.getByRole('heading',{name:'BRICS',exact:true})).toBeVisible()
+  await expect(card.locator('.bloc-members li')).toHaveCount(10)
+  await expect(card.locator('.bloc-weight')).toContainText('40%')
+  await expect(card.locator('.bloc-weight')).toContainText('of the world’s population')
+  await expect(card.locator('.bloc-changes')).toContainText('Joined: Egypt, Ethiopia, Iran, United Arab Emirates')
+  const ukraine=card.locator('.bloc-conflicts a',{hasText:'Russia–Ukraine'})
+  await expect(ukraine).toContainText('Russia is a party')
+  // The link survives a reload and closes with Escape.
+  await page.reload()
+  await expect(page.getByRole('region',{name:'BRICS card'})).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('region',{name:'BRICS card'})).toHaveCount(0)
+  await expect(page).toHaveURL(/\?blocs=brics$/)
+  // Opening a conflict from the card leaves the card behind.
+  await page.goto('/?blocs=brics&card=brics')
+  await page.getByRole('region',{name:'BRICS card'}).locator('.bloc-conflicts a',{hasText:'Russia–Ukraine'}).click()
+  await expect(page).not.toHaveURL(/card=/)
+  await expect(page.locator('.identity h1')).toContainText('Russia')
+})

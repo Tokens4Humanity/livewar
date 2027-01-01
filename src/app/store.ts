@@ -2,7 +2,7 @@ import {create} from 'zustand'
 import {clipDuration,droneEvent,type EventClip} from '../simulation/eventReplay'
 import {havana,openingEvent} from '../simulation/airOpening'
 import {lookup,route,formPaths,embedded} from '../../shared/routes'
-import {parseBlocs,pickBloc} from '../../shared/blocs'
+import {parseBlocs,parseCard,pickBloc,type WorldFact} from '../../shared/blocs'
 import {parseForces,pickCountry,forcesQuery,type ForceFact,type Measure} from '../../shared/forces'
 import {archive,monitored} from '../../shared/catalog'
 import {archivePath,parseEraDate} from '../../shared/era'
@@ -30,6 +30,7 @@ interface Store{
   archiveDate:number|null; setArchiveDate:(day:number|null,write?:boolean)=>void; eraHeight:number
   hide:StatusKind[]; period:Period; embed:boolean
   section:Section; blocs:string[]; toggleBloc:(id:string)=>void
+  card:string|null; openCard:(id:string|null)=>void; world:WorldFact[]|'failed'|null; loadWorld:()=>void
   measure:Measure; compare:string[]; toggleCompare:(code:string)=>void; forces:ForceFact[]|'failed'|null; loadForces:()=>void
   toggles:Toggles; focus:WarEvent|null; focusHeight:number; mapAction:{kind:Action;token:number}|null; loaded:boolean
   atlas:ReplayAtlas|null; comparison:Comparison|null; compareMaps:(id:string|null,time?:number,write?:boolean)=>void
@@ -40,9 +41,9 @@ interface Store{
   set:(v:Partial<Store>)=>void; setToggle:(k:keyof Toggles)=>void; select:(c:Conflict|null,at?:number,write?:boolean)=>void
   seek:(t:number,play?:boolean)=>void; goLive:()=>void; action:(what:Action)=>void; showEvent:(e:WarEvent)=>void
 }
-let loadingForces=false
+let loadingForces=false,loadingWorld=false
 export const useStore=create<Store>((set,get)=>({
-  measure:'spending',compare:[],forces:null,
+  measure:'spending',compare:[],forces:null,card:null,world:null,
   selected:null,hide:[],period:'all',embed:false,page:'active',panel:'overview',collapsed:false,expanded:false,query:'',hovered:null,section:null,blocs:[],toggles:defaults,focus:null,focusHeight:0,mapAction:null,loaded:false,
   clip:null,atlas:null,comparison:null,view:'all',replay:false,playing:false,time:Date.now(),speed:1,realTime:false,pan:true,
   events:[],only:null,snapshots:[],phase:'idle',live:{},readings:initialReadings,stream:'connecting',checked:0,
@@ -57,6 +58,16 @@ export const useStore=create<Store>((set,get)=>({
   },
   set:v=>set(v),
   toggleBloc:id=>set(s=>({blocs:pickBloc(s.blocs,id)})),
+  // A bloc's card also marks its members on the globe.
+  openCard:id=>set(s=>id?{card:id,blocs:s.blocs.includes(id)?s.blocs:pickBloc(s.blocs,id),hovered:null}:{card:null}),
+  loadWorld:()=>{
+    if(loadingWorld||Array.isArray(get().world))return
+    loadingWorld=true
+    set({world:null})
+    fetch('/api/world').then(r=>r.ok?r.json():Promise.reject(Error('Unavailable')))
+      .then(body=>set({world:(body as {facts:WorldFact[]}).facts}),()=>set({world:'failed'}))
+      .finally(()=>{loadingWorld=false})
+  },
   toggleCompare:code=>set(s=>({compare:pickCountry(s.compare,code)})),
   loadForces:()=>{
     if(loadingForces||Array.isArray(get().forces))return
@@ -182,6 +193,10 @@ export function openRoute(){
   // Blocs show current membership, so they belong to Active and Forces only. Archive
   // links ignore them and keep the comparison for the way back.
   if(!c&&(path==='/'||path==='/forces'))store().set({blocs:parseBlocs(url.search)})
+  // A bloc card opens from its own link, on Active only.
+  const card=!c&&path==='/'?parseCard(url.search):null
+  if(card)store().openCard(card)
+  else store().set({card:null})
   if(!c&&path==='/forces')store().set(parseForces(url.search))
   store().select(c,cursor,false)
   if(!c)store().set({archiveDate,page:path==='/archive'?'archive':path==='/forces'?'forces':'active',section:path==='/unsubscribe'?'unsubscribe':path==='/alerts'?'alerts':null})

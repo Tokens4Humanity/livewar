@@ -21,7 +21,7 @@ export function App(){
   useLive()
   const collapsed=useStore(s=>s.collapsed),chosen=useStore(s=>s.selected),replay=useStore(s=>s.replay)
   const inClip=useStore(s=>!!s.clip)
-  const page=useStore(s=>s.page),section=useStore(s=>s.section),blocs=useStore(s=>s.blocs)
+  const page=useStore(s=>s.page),section=useStore(s=>s.section),blocs=useStore(s=>s.blocs),card=useStore(s=>s.card)
   const measure=useStore(s=>s.measure),compare=useStore(s=>s.compare)
   const eraHeight=useStore(s=>s.page==='archive'&&!s.selected?s.eraHeight:0),embed=useStore(s=>s.embed)
   // The chosen blocs live in the address, so a comparison can be shared.
@@ -30,8 +30,13 @@ export function App(){
     if(!chosen&&page==='forces')return
     if(blocs.length&&!chosen&&page==='active')url.searchParams.set('blocs',blocs.join(','))
     else url.searchParams.delete('blocs')
+    // A card belongs to Active and to a bloc still on the map.
+    const open=card&&!chosen&&page==='active'&&blocs.includes(card)?card:null
+    if(card&&!open)store().set({card:null})
+    if(open)url.searchParams.set('card',open)
+    else url.searchParams.delete('card')
     if(url.href!==location.href)history.replaceState(null,'',url.pathname+url.search.replace(/%2C/g,',')+url.hash)
-  },[blocs,chosen,page])
+  },[blocs,chosen,page,card])
   // The open measure and the compared countries also live in the address.
   useEffect(()=>{
     if(chosen||page!=='forces')return
@@ -72,6 +77,7 @@ export function App(){
       else if(s.embed)return
       else if(s.expanded)resizePanel(false)
       else if(s.comparison)s.compareMaps(null)
+      else if(s.card)s.openCard(null)
       else if(s.collapsed)s.set({collapsed:false})
       else if(s.selected)s.select(null)
     }
