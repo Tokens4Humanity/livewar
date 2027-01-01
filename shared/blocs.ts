@@ -64,3 +64,32 @@ export function partyTo(parties:string[],chosen:Bloc[]){
 export const parseBlocs=(search:string)=>[...new Set((new URLSearchParams(search).get('blocs')??'').split(','))].filter(id=>blocById.has(id)).slice(0,2)
 // Choosing a third bloc drops the one chosen first.
 export const pickBloc=(chosen:string[],id:string)=>chosen.includes(id)?chosen.filter(x=>x!==id):[...chosen,id].slice(-2)
+export const parseCard=(search:string)=>{
+  const id=new URLSearchParams(search).get('card')
+  return id&&blocById.has(id)?id:null
+}
+// Joins and departures by year, from the years on the membership list. Members
+// listed without a year have no place in it.
+export type BlocChange={year:number;joined:string[];left:string[]}
+export function blocChanges(bloc:Bloc):BlocChange[]{
+  const years=new Map<number,BlocChange>()
+  const at=(year:number)=>years.get(year)??years.set(year,{year,joined:[],left:[]}).get(year)!
+  for(const m of bloc.members){
+    if(m.from)at(m.from).joined.push(m.code)
+    if(m.to)at(m.to).left.push(m.code)
+  }
+  return [...years.values()].sort((a,b)=>a.year-b.year)
+}
+// A bloc's share of a world total, from each member's latest value. Members without
+// a value are named, so a share is never silently short.
+export type WorldFact={code:string;field:string;value:number;year:number;checked:number}
+export function shareOf(facts:WorldFact[],field:string,codes:string[]){
+  const total=facts.find(f=>f.field===field&&f.code==='world')
+  if(!total)return null
+  const found=facts.filter(f=>f.field===field&&codes.includes(f.code))
+  if(!found.length)return null
+  const sum=found.reduce((n,f)=>n+f.value,0)
+  return {share:sum/total.value,year:total.year,checked:total.checked,
+    missing:codes.filter(code=>!found.some(f=>f.code===code)),
+    older:found.filter(f=>f.year<total.year).map(f=>f.code)}
+}

@@ -10,7 +10,7 @@ import {External,Tick} from './Shared'
 const groups:BlocGroup[]=['Military and defence','Political and economic','Regional']
 export const countryName=(code:string)=>new Intl.DisplayNames(['en'],{type:'region'}).of(code.toUpperCase())??code
 export function Blocs({legend=true}:{legend?:boolean}){
-  const chosen=useStore(s=>s.blocs)
+  const chosen=useStore(s=>s.blocs),onActive=useStore(s=>s.page==='active'&&!s.selected)
   const [open,setOpen]=useState(false),[query,setQuery]=useState('')
   const ref=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -39,14 +39,14 @@ export function Blocs({legend=true}:{legend?:boolean}){
           {!matches.length&&<p>No matching bloc</p>}
         </div>
         <p className="bloc-note">Compare up to 2 blocs. Membership checked {dateOf(Date.parse(blocs[0].checked))}.</p>
-        {picked.length>0&&<div className="bloc-sources">{picked.map(b=><p key={b.id}><b>{b.name}</b> source: <External url={b.source.url}>{b.source.name}</External></p>)}</div>}
+        {picked.length>0&&<div className="bloc-sources">{picked.map(b=><p key={b.id}><b>{b.name}</b> source: <External url={b.source.url}>{b.source.name}</External>{onActive&&<button className="link" onClick={()=>{store().openCard(b.id);setOpen(false)}}>{b.name} card</button>}</p>)}</div>}
       </div>}
     </div>
     {legend&&picked.length>0&&<section className="bloc-legend glass" aria-label="Chosen blocs">
       {picked.map((b,i)=>{
         const conflicts=monitored.filter(c=>partyTo(c.parties,[b]).length).length
         return <div key={b.id}>
-          <p><i style={{background:blocColors[i]}}/><b>{b.name}</b><span>{membersOf(b).length} countries · {conflicts} {conflicts===1?'conflict':'conflicts'}</span></p>
+          <p><i style={{background:blocColors[i]}}/>{onActive?<button className="bloc-open" aria-label={'Open the '+b.name+' card'} onClick={()=>store().openCard(b.id)}>{b.name}</button>:<b>{b.name}</b>}<span>{membersOf(b).length} countries · {conflicts} {conflicts===1?'conflict':'conflicts'}</span></p>
           <small>Source: <External url={b.source.url}>{b.source.name}</External>{b.note&&' · '+b.note}</small>
         </div>
       })}

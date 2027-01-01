@@ -4,6 +4,7 @@ import type {Conflict} from '../../shared/types'
 import {blocsOf,memberNote} from '../../shared/blocs'
 import {dateOf} from '../../shared/time'
 import {External} from './Shared'
+import {useStore} from '../app/store'
 
 const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1})
 const rows:[string,...CountryField[]][]=[
@@ -23,6 +24,7 @@ function note(field:CountryField,fact:CountryFact){
 }
 // Every value carries its own year, source and check date, so an old one stays visible.
 export function CountryFacts({code,facts}:{code:string;facts:CountryCard['facts']}){
+  useStore(s=>s.blocUpdates)
   const member=blocsOf(code)
   return <dl className="country-facts">
     {rows.map(([label,...fields])=>{

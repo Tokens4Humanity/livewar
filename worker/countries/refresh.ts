@@ -3,6 +3,7 @@ import {DAY} from '../../shared/types'
 import {type Env,batch,stmt,textBody} from '../env'
 import {type Reading,parseWorldBank,parseUnhcr,parseWikidata,parseWarheads} from './parse'
 import {forceFields,world,type ForceFact} from '../../shared/forces'
+import type {WorldFact} from '../../shared/blocs'
 type Get=(url:string)=>Promise<Response>
 const get:Get=url=>fetch(url,{headers:{Accept:'application/json,text/csv','User-Agent':'LiveWar/0.1 (https://livewar.org)'},signal:AbortSignal.timeout(45000)})
 const codes=Object.keys(countries)
@@ -74,6 +75,17 @@ export async function readCountries(env:Env,wanted:string[]){
   return list.map(code=>({code,name:countries[code].name,facts:Object.fromEntries(read.results.filter(r=>r.code===code).map(r=>[r.field,{...JSON.parse(r.data),checked:r.checked}]))}))
 }
 const forceList=forceFields.map(f=>"'"+f+"'").join(',')
+// Population, GDP and military spending of every country and of the world, for
+// each bloc's share of the world.
+export const worldFields=['population','gdp','military_usd'] as const
+export async function readWorld(env:Env):Promise<WorldFact[]>{
+  const read=await stmt(env,'SELECT code,field,data,checked FROM country_facts WHERE field IN ('+worldFields.map(f=>"'"+f+"'").join(',')+') ORDER BY field,code')
+    .all<{code:string;field:string;data:string;checked:number}>()
+  return read.results.filter(r=>world.has(r.code)||r.code==='world').map(r=>{
+    const {value,year}=JSON.parse(r.data) as {value:number;year:number}
+    return {code:r.code,field:r.field,value,year,checked:r.checked}
+  })
+}
 // Every value of the forces rankings, for every country that has one.
 export async function readForces(env:Env):Promise<ForceFact[]>{
   const read=await stmt(env,'SELECT code,field,data,checked FROM country_facts WHERE field IN ('+forceList+') ORDER BY field,code')
