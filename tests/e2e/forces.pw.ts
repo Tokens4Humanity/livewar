@@ -85,12 +85,14 @@ test('the phone keeps the ranking in the sheet and the comparison on top',async(
 test('a late country layer picks up a stationary pointer',async({page})=>{
   let release!:()=>void
   const gate=new Promise<void>(resolve=>{release=resolve})
-  await page.route('**/maps/countries.geojson',async r=>{await gate;await r.continue()})
-  const countryRequest=page.waitForRequest('**/maps/countries.geojson')
+  // The land fill asks for the same file first. The second request is the Forces layer.
+  let requests=0,started!:()=>void
+  const forcesLayer=new Promise<void>(resolve=>{started=resolve})
+  await page.route('**/maps/countries.geojson',async r=>{if(++requests>1){started();await gate}await r.continue()})
   await open(page,'/forces')
   // Idle itself can depend on this response. Move as soon as the layer starts loading.
-  await countryRequest
-  await page.mouse.move(716,692)
+  await forcesLayer
+  await page.mouse.move(660,640)
   release()
   await expect(page.getByRole('tooltip')).toContainText('Brazil')
   await expect(page.getByRole('tooltip')).toContainText('#20')
@@ -101,7 +103,7 @@ test('a click on the globe adds the country to the comparison',async({page})=>{
   await expect(page.locator('.map')).toHaveAttribute('data-idle','yes',{timeout:22000})
   await expect(page.locator('.force-row').first()).toBeVisible()
   // Brazil sits here in the opening view at 1440×900.
-  await page.mouse.move(716,692)
+  await page.mouse.move(660,640)
   await expect(page.getByRole('tooltip')).toContainText('Brazil')
   await expect(page.getByRole('tooltip')).toContainText('#20')
   await page.mouse.click(716,692)

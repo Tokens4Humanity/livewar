@@ -3,6 +3,7 @@ import type {Map,MapMouseEvent,ExpressionSpecification,FilterSpecification} from
 import {band,world,type Measure,type Ranked} from '../../../shared/forces'
 import {store} from '../../app/store'
 import {bandOpacity,compareColors} from '../../components/Forces'
+import {token} from '../theme'
 
 const layers=['force-fill','force-pick','force-line','force-hit']
 const source='force-countries'
@@ -11,7 +12,7 @@ function setup(map:Map){
   map.addSource(source,{type:'geojson',data:location.origin+'/maps/countries.geojson'})
   // Bloc outlines, when chosen, stay above the shading.
   const before=map.getLayer('bloc-fill')?'bloc-fill':'coast'
-  map.addLayer({id:'force-fill',type:'fill',source,paint:{'fill-color':'#e6edf7','fill-opacity':0}},before)
+  map.addLayer({id:'force-fill',type:'fill',source,paint:{'fill-color':token('ink')||'#e6edf7','fill-opacity':0}},before)
   map.addLayer({id:'force-pick',type:'fill',source,paint:{'fill-opacity':.82}},before)
   map.addLayer({id:'force-line',type:'line',source,paint:{'line-width':1.4}},before)
   map.addLayer({id:'force-hit',type:'fill',source,paint:{'fill-opacity':0}},before)

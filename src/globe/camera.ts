@@ -30,7 +30,8 @@ function archiveCenter():LonLat{
 }
 export function padding(w:number,h:number,selected=store().selected){
   const small=isSmall()
-  const left=small||store().collapsed?0:Math.round(clamp(w*.256,318,370))+36
+  // The side panel is 360px wide on desktop (src/styles/identity.css).
+  const left=small||store().collapsed?0:360+36
   const focused=store().focus
   if(!selected&&store().page==='archive'){
     const side=small&&w>=555&&h<=520

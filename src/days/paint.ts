@@ -146,9 +146,14 @@ export function drawWar(c:Ink,g:Grid,bands:Band[],colors:Tones,war:War){
   }
   c.globalAlpha=1
 }
+// The axes sit on the page, so they follow the interface theme. The wall and
+// its day marker keep their own colors in both themes.
+const ui=(name:string,fallback:string)=>typeof document==='undefined'?fallback:
+  getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim()||fallback
 // Everything that follows the chosen day: the axes and the marker.
 export function drawDay(c:Ink,g:Grid,day:number,hover:number|null){
-  c.fillStyle='#a8b7cc';c.font=font(g.small?10:11,500);c.textAlign='left';c.textBaseline='alphabetic'
+  const text=ui('text','#fff')
+  c.fillStyle=ui('muted','#a8b7cc');c.font=font(g.small?10:11,500);c.textAlign='left';c.textBaseline='alphabetic'
   monthNames.forEach((name,m)=>c.fillText(g.small?name[0]:name,g.x[monthStart[m]],g.top-(g.small?4:6)))
   c.textAlign='right';c.textBaseline='middle'
   const row=rowOf[day],edge=g.axis-(g.small?5:8),center=(r:number)=>g.y[r]+g.row/2
@@ -168,6 +173,6 @@ export function drawDay(c:Ink,g:Grid,day:number,hover:number|null){
   }
   if(hover!==null&&hover!==day)mark(hover)
   mark(day)
-  c.fillStyle='#fff';c.font=font(g.small?10:11,640);c.fillText(yearLabel(day),edge,center(row))
+  c.fillStyle=text;c.font=font(g.small?10:11,640);c.fillText(yearLabel(day),edge,center(row))
   c.fillRect(g.axis-3,g.y[row],2,tall(g,row))
 }

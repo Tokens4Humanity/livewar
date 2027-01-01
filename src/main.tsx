@@ -10,6 +10,7 @@ import './styles/timeline.css'
 import './styles/archive.css'
 import './styles/era.css'
 import './styles/insight.css'
+import './styles/identity.css'
 // Preserve a deliberate switch to text while the entry module was downloading.
 if(!document.documentElement.hasAttribute('data-text-view')){
   const root=createRoot(document.getElementById('root')!),html=document.documentElement

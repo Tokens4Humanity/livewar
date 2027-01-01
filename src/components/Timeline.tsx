@@ -58,7 +58,7 @@ function Chart({events,c}:{events:WarEvent[];c:Conflict}){
       <Mark.fighting/><Mark.attacks/>
       <div className="hist fighting" aria-hidden>{data.map((n,i)=><i key={i} className={(typed[i]?'':'untyped ')+(played(i)?'':'later')} style={{height:n+'%'}}/>)}</div>
       <div className="hist attacks" aria-hidden>{attacks.map((n,i)=><i key={i} className={played(i)?'':'later'} style={{height:n+'%'}}/>)}</div>
-    </>:<div className="hist" aria-hidden>{data.map((n,i)=><i key={i} style={{height:n+'%',background:played(i)?'#95b8ef':'#53647d'}}/>)}</div>}
+    </>:<div className="hist" aria-hidden>{data.map((n,i)=><i key={i} style={{height:n+'%',background:played(i)?'var(--ink)':'var(--faint)'}}/>)}</div>}
     <div className="time-line"><span style={{width:pos(ratio)}}/><b style={{left:pos(ratio)}}/></div>
     <input type="range" min={0} max={max} value={Math.round(ratio*max)} step={1} aria-label="Replay date" aria-valuetext={dateOf(time)+' '+atUTC(time)+' UTC'}
       onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();store().seek(time+(e.key==='ArrowRight'?1:-1)*(end-start<DAY*2?60000:DAY))}}}

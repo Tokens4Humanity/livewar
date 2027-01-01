@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {Layers,LocateFixed,Plus,Minus,Maximize2,Minimize2,Info,Compass,Hand,Orbit,Check,Radio,BookOpen} from 'lucide-react'
+import {Layers,LocateFixed,Plus,Minus,Maximize2,Minimize2,Info,Compass,Hand,Orbit,Check,Radio,BookOpen,Sun,Moon} from 'lucide-react'
 import {useNow} from '../app/clock'
 import {atUTC,dateOf} from '../../shared/time'
 import {hasTerritory} from '../../shared/territory'
@@ -38,6 +38,15 @@ function Status(){
   </button>
 }
 const options:[keyof Toggles,string][]=[['lights','Earth imagery'],['borders','Borders'],['labels','Place names'],['markers','Conflict markers'],['control','Territory'],['units','3D units'],['paths','Movement paths'],['rings','Event rings'],['streets','Street detail']]
+function ThemeButton(){
+  const [day,setDay]=useState(()=>document.documentElement.dataset.theme==='light')
+  return <IconButton title={day?'Dark theme':'Light theme'} click={()=>{
+    const theme=day?'dark':'light'
+    document.documentElement.dataset.theme=theme
+    try{localStorage.setItem('theme',theme)}catch{/* private mode keeps the choice for this visit only */}
+    setDay(!day);window.dispatchEvent(new Event('themechange'))
+  }}>{day?<Moon/>:<Sun/>}</IconButton>
+}
 export function Controls(){
   const [open,setOpen]=useState(false),[full,setFull]=useState(false)
   const ref=useRef<HTMLDivElement>(null)
@@ -51,7 +60,7 @@ export function Controls(){
     return ()=>{document.removeEventListener('fullscreenchange',fs);window.removeEventListener('pointerdown',close);window.removeEventListener('keydown',key)}
   },[])
   return <>
-    <div className="screen-tools"><Status/><div className="tool-set glass" ref={ref}>
+    <div className="screen-tools"><Status/><div className="tool-set glass"><ThemeButton/></div><div className="tool-set glass" ref={ref}>
     <IconButton title="Map layers" click={()=>setOpen(!open)} on={open}><Layers/></IconButton>
     {document.fullscreenEnabled&&<IconButton title={full?'Exit full screen':'Full screen'} click={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen()}}>{full?<Minimize2/>:<Maximize2/>}</IconButton>}
     {open&&<div className="layers glass"><strong>Map layers</strong>

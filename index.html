@@ -3,22 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#070a0f">
+  <meta name="color-scheme" content="dark light">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch{}</script>
+  <meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#e3e5e2" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/svg+xml" href="/mark.svg">
   <link rel="preload" href="/mark.svg" as="image" type="image/svg+xml">
-  <link rel="preload" href="/earth-preview.webp" as="image" type="image/webp">
   <link rel="preload" href="/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="canonical" href="https://livewar.org/">
   <title>LiveWar — Global conflict map and historical replay</title>
   <meta name="description" content="Explore global conflict reports on a 3D globe, compare sources and replay historical campaigns.">
   <style>
+    /* Tokens dos dois temas. O mapa lê os mesmos nomes (src/globe/style.ts). */
+    :root{color-scheme:dark;
+      --space:20px;
+      --space-bg:#0d0e10;--sky:#0d0e10;--ocean:#1e2529;--land:#36383a;--coast:#5d605e;--border:#4d5052;
+      --panel:#1e2022;--surface:#1e2022;--raised:#25282a;--ui:#25282a;--line:#303335;--bright-line:#3d4144;
+      --text:#ecebe6;--muted:#a19f99;--faint:#918f89;--ink:#ecebe6;--on-ink:#111213;
+      --critical:#ea6652;--high:#c9a03a;--elevated:#a8a684;--low:#86a0ac;--red:var(--critical);--blue:var(--ink);
+    }
+    :root[data-theme=light]{color-scheme:light;
+      --space-bg:#e3e5e2;--sky:#e3e5e2;--ocean:#bfcacd;--land:#eeefeb;--coast:#8e938f;--border:#a6aaa5;
+      --panel:#f8f8f6;--surface:#f8f8f6;--raised:#efefec;--ui:#efefec;--line:#dddfdb;--bright-line:#c9ccc7;
+      --text:#1c1f22;--muted:#4f5458;--faint:#626668;--ink:#1c1f22;--on-ink:#f8f8f6;
+      --critical:#b8322a;--high:#7d5f08;--elevated:#66633f;--low:#456270;
+    }
     /* Shared by the first HTML frame and the live map until WebGL paints. */
+    @font-face{font-family:Archivo;src:url('/fonts/archivo-latin-wdth-normal.woff2') format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
     @font-face{font-family:Inter;src:url('/fonts/Inter.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
     :root{
-      background:#05080e;--space:20px;--rail:clamp(318px,25.6vw,370px);--pad:20px;--catalog-row:65px;
-      --sky:radial-gradient(ellipse at 63% 46%,#101e32 0,#060d18 49%,#04080f 76%,#04060a 100%);
-      --surface:linear-gradient(155deg,#141b26,#0e141d 38%,#0d131c);
+      background:var(--space-bg);--space:20px;--rail:clamp(318px,25.6vw,370px);--pad:20px;--catalog-row:65px;
     }
     body{margin:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
     #startup,[data-starting] .reader{display:none}
@@ -30,33 +45,32 @@
     /* Mirror camera.ts padding and the projected diameter at the home position. */
     .boot-globe{
       position:relative;width:min(calc((100vw - var(--rail) - 53px)*.864),82.8dvh);aspect-ratio:1;border-radius:50%;
-      background:radial-gradient(ellipse at 35% 20%,#8bb7e71f,transparent 46%,#00061038 70%,#010815c9),
-        url(/earth-preview.webp) center/cover,radial-gradient(circle at 35% 27%,#213954,#111e33 53%,#061125 87%);
-      box-shadow:0 0 2px 1px #98ccffe8,0 0 10px 2px #57a3fbab,0 0 38px 4px #367fe462,0 0 85px 10px #2178e129,inset 0 0 19px 2px #6aaaff77,inset 0 0 61px 3px #385da475
+      background:radial-gradient(circle,transparent 62%,#0003 100%),var(--ocean);
+      box-shadow:0 0 1.5px 1px color-mix(in srgb,var(--ink) 70%,transparent),0 0 30px 4px color-mix(in srgb,var(--ink) 14%,transparent)
     }
     .boot-panel{
       position:absolute;z-index:4;inset:var(--space) auto var(--space) var(--space);width:var(--rail);
-      border-radius:20px;border:1px solid #ffffff24;background:var(--surface);overflow:hidden;
+      border:1px solid var(--bright-line);background:var(--surface);overflow:hidden;
       padding:0 var(--pad);box-sizing:border-box;display:flex;flex-direction:column
     }
     .boot-logo{
-      display:flex;align-items:center;gap:8px;color:#fafbff;letter-spacing:-1.55px;flex:none;
-      font:745 27px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:20px 0 19px
+      display:flex;align-items:center;gap:8px;color:var(--text);flex:none;text-transform:uppercase;letter-spacing:.06em;font-variation-settings:'wdth' 72;
+      font:700 27px/1 Archivo,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:20px 0 19px
     }
     .boot-logo:before,.brand:before{content:"";display:block;margin-left:-2px;width:36px;height:36px;background:url(/mark.svg) center/contain no-repeat}
-    .boot-list{overflow:hidden;flex:auto;mask-image:linear-gradient(black 80%,transparent);color:#829bc22b}
-    .boot-tabs{background:#ffffff09;height:42px;border-radius:11px}
-    .boot-search{background:#ffffff06;height:39px;border:1px solid #ffffff0f;box-sizing:border-box;border-radius:10px;margin-top:14px}
-    .boot-rows:before{content:"";position:absolute;top:-29px;width:40%;height:13px;border-radius:6px;background:currentColor}
+    .boot-list{overflow:hidden;flex:auto;mask-image:linear-gradient(black 80%,transparent);color:color-mix(in srgb,var(--ink) 9%,transparent)}
+    .boot-tabs{background:color-mix(in srgb,var(--ink) 4%,transparent);height:42px}
+    .boot-search{background:color-mix(in srgb,var(--ink) 2%,transparent);height:39px;border:1px solid var(--line);box-sizing:border-box;margin-top:14px}
+    .boot-rows:before{content:"";position:absolute;top:-29px;width:40%;height:13px;background:currentColor}
     .boot-rows{position:relative;height:100%;margin-top:57px;background:
-      radial-gradient(circle at 16px 50%,currentColor 14px,transparent 15px) 0 0/100% var(--catalog-row),
+      linear-gradient(transparent calc(50% - 11px),currentColor 0 calc(50% + 11px),transparent 0) 0 0/32px var(--catalog-row) repeat-y,
       linear-gradient(transparent calc(50% - 13px),currentColor 0 calc(50% - 3px),transparent 0) 48px 0/44% var(--catalog-row) repeat-y,
-      linear-gradient(transparent calc(50% + 5px),#819bbb1a 0 calc(50% + 12px),transparent 0) 48px 0/22% var(--catalog-row) repeat-y}
-    .boot-foot{height:49px;flex:none;background:#ffffff09;border-radius:11px;margin:14px 0 20px}
+      linear-gradient(transparent calc(50% + 5px),currentColor 0 calc(50% + 12px),transparent 0) 48px 0/22% var(--catalog-row) repeat-y}
+    .boot-foot{height:49px;flex:none;background:color-mix(in srgb,var(--ink) 4%,transparent);margin:14px 0 20px}
     /* A direct link opens a heading and a clock instead of the search and tabs. */
     [data-theater] .boot-tabs{background:none;height:62px;margin:0;display:flex;align-items:center;gap:15px}
-    [data-theater] .boot-tabs:before{content:"";width:34px;height:34px;border-radius:50%;background:currentColor}
-    [data-theater] .boot-tabs:after{content:"";width:55%;height:15px;border-radius:6px;background:currentColor}
+    [data-theater] .boot-tabs:before{content:"";width:34px;height:34px;background:currentColor}
+    [data-theater] .boot-tabs:after{content:"";width:55%;height:15px;background:currentColor}
     [data-theater] .boot-search{display:block;height:100px;margin-top:8px}
     [data-theater] .boot-foot{display:none}
     /* The wall of days has the panel but no globe. */
@@ -67,6 +81,8 @@
       :root{--space:15px;--pad:16px;--catalog-row:59px}.boot-logo{padding-block:15px;font-size:25px}.boot-logo:before,.brand:before{width:32px;height:32px}
       .boot-tabs{height:39px}.boot-search{margin-top:11px;height:36px}
     }
+    /* Approved grid, as in src/styles/identity.css: the live panel takes this frame's place. */
+    @media(min-width:761px){:root{--rail:360px;--space:20px;--pad:20px}}
     @media(max-width:760px){
       :root{--space:12px;--rail:100%;--pad:17px;--panel-height:min(45dvh,376px);--catalog-row:54px}
       [data-theater] #startup{--panel-height:min(44dvh,351px)}
@@ -74,9 +90,9 @@
       [data-theater] .boot-search{height:86px}
       .boot-map{padding:45px 0 min(45dvh,376px)}
       .boot-globe{width:min(93.2vw,calc((100dvh - min(45dvh,376px) - 45px)*.94))}
-      .boot-panel{inset:auto 0 0;height:var(--panel-height);border:0;border-top:1px solid #ffffff24;border-radius:21px 21px 0 0}
-      .boot-panel:before{content:"";background:#525d6e;width:34px;height:3px;flex:none;margin:9px auto;border-radius:4px}
-      .boot-logo{position:fixed;left:var(--space);top:calc(15px + env(safe-area-inset-top));padding:0;font-size:22px;gap:5px;letter-spacing:-1.3px}
+      .boot-panel{inset:auto 0 0;height:var(--panel-height);border:0;border-top:1px solid var(--bright-line)}
+      .boot-panel:before{content:"";background:var(--faint);width:34px;height:3px;flex:none;margin:9px auto}
+      .boot-logo{position:fixed;left:var(--space);top:calc(15px + env(safe-area-inset-top));padding:0;font-size:22px;gap:5px}
       .boot-logo:before,.brand:before{width:29px;height:29px}.boot-tabs{height:39px;margin-right:39px}.boot-search{display:none}
       .boot-rows{margin-top:44px}.boot-foot{margin:8px 0 calc(16px + env(safe-area-inset-bottom))}
     }
@@ -85,11 +101,11 @@
     @media(prefers-reduced-motion:no-preference){
       .boot-list{animation:breathing 1.65s ease-in-out infinite alternate}
       @keyframes breathing{from{opacity:.68}to{opacity:1}}
-      .boot-globe:after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0;box-shadow:0 0 16px #68b7ff99,inset 0 0 22px #75b7ff55;animation:rim 2.4s .5s ease-in-out infinite}
+      .boot-globe:after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0;box-shadow:0 0 16px color-mix(in srgb,var(--ink) 30%,transparent);animation:rim 2.4s .5s ease-in-out infinite}
       @keyframes rim{50%{opacity:1}}
     }
     #show-reader{position:fixed;z-index:5;left:50%;top:74dvh;transform:translate(-50%,-50%);white-space:nowrap;
-      padding:10px 15px;border:1px solid #ffffff36;border-radius:12px;background:#0e141ef2;color:#deeeff;font:500 14px Inter,sans-serif;cursor:pointer}
+      padding:10px 15px;border:1px solid var(--bright-line);background:var(--panel);color:var(--text);font:500 14px Archivo,Inter,sans-serif;cursor:pointer}
     @media(min-width:761px){#show-reader{left:calc(50% + var(--rail)/2 + 9.5px)}}
     @media(max-width:760px){#show-reader{top:calc((100dvh - var(--panel-height))/2 + 23px)}}
   </style>

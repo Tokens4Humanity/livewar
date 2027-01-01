@@ -1,22 +1,26 @@
 import type {StyleSpecification,Map,LayerSpecification} from 'maplibre-gl'
 import type {Toggles} from '../app/store'
+import {paintTheme,token,light} from './theme'
 export function earthStyle():StyleSpecification{
+  // The first frame already uses the theme, so the globe never flashes the other palette.
+  const day=light()
   const path=location.origin+'/maps/'
   const geo=(name:string)=>({type:'geojson' as const,data:path+name+'.geojson',tolerance:.45})
   return {
     version:8,
-    'font-faces':{Inter:[{url:location.origin+'/fonts/Inter.woff2'}]},
+    'font-faces':{Inter:[{url:location.origin+'/fonts/archivo-latin-wdth-normal.woff2','unicode-range':['U+0000-00FF']},{url:location.origin+'/fonts/archivo-latin-ext-wdth-normal.woff2','unicode-range':['U+0100-024F']},{url:location.origin+'/fonts/Inter.woff2'}]},
     projection:{type:'globe'},
     sources:{
       earth:{type:'raster',tiles:[path+'earth/{z}/{x}/{y}.webp'],minzoom:0,maxzoom:5,tileSize:256},
-      borders:geo('borders'),coast:geo('coast'),names:geo('names')
+      borders:geo('borders'),coast:geo('coast'),names:geo('names'),countries_land:geo('countries')
     },
     layers:[
-      {id:'base',type:'background',paint:{'background-color':'#111f31'}},
-      {id:'earth',type:'raster',source:'earth',paint:{'raster-fade-duration':120,'raster-opacity':1}},
-      {id:'coast',type:'line',source:'coast',paint:{'line-color':'#9ebcd9','line-width':['interpolate',['linear'],['zoom'],1,.4,4,.86,7,1.14],'line-opacity':['interpolate',['linear'],['zoom'],1,.31,4,.45,8,.69]}},
-      {id:'borders',type:'line',source:'borders',paint:{'line-color':'#c3d7ed','line-width':['interpolate',['linear'],['zoom'],1,.45,3,.75,5,1.25,8,1.67],'line-opacity':['interpolate',['linear'],['zoom'],1,.37,4,.57,6,.79]}},
-      {id:'countries',type:'symbol',source:'names',minzoom:2.9,layout:{'text-field':['upcase',['get','name']],'text-font':['Inter'],'symbol-sort-key':['get','rank'],'text-size':['interpolate',['linear'],['zoom'],3,10,5,12,8,15],'text-letter-spacing':.14,'text-padding':12,'text-max-width':10},paint:{'text-color':'#cedaea','text-halo-color':'rgba(5,11,20,.82)','text-halo-width':1.4,'text-opacity':['interpolate',['linear'],['zoom'],2.9,0,3.8,.72,7,.95]}},
+      {id:'base',type:'background',paint:{'background-color':token('ocean')}},
+      {id:'land',type:'fill',source:'countries_land',paint:{'fill-color':token('land')}},
+      {id:'earth',type:'raster',source:'earth',paint:{'raster-fade-duration':120,'raster-opacity':day?.07:.16,'raster-saturation':-1}},
+      {id:'coast',type:'line',source:'coast',paint:{'line-color':token('coast'),'line-width':['interpolate',['linear'],['zoom'],1,.4,4,.86,7,1.14],'line-opacity':['interpolate',['linear'],['zoom'],1,.31,4,.45,8,.69]}},
+      {id:'borders',type:'line',source:'borders',paint:{'line-color':token('border'),'line-width':['interpolate',['linear'],['zoom'],1,.45,3,.75,5,1.25,8,1.67],'line-opacity':['interpolate',['linear'],['zoom'],1,.37,4,.57,6,.79]}},
+      {id:'countries',type:'symbol',source:'names',minzoom:2.9,layout:{'text-field':['upcase',['get','name']],'text-font':['Inter'],'symbol-sort-key':['get','rank'],'text-size':['interpolate',['linear'],['zoom'],3,10,5,12,8,15],'text-letter-spacing':.14,'text-padding':12,'text-max-width':10},paint:{'text-color':token('muted'),'text-halo-color':token('space-bg'),'text-halo-width':1.4,'text-opacity':['interpolate',['linear'],['zoom'],2.9,0,3.8,.72,7,.95]}},
     ]
   }
 }
@@ -43,6 +47,5 @@ export function styleOptions(map:Map,toggles:Toggles,fictional:boolean,archive=f
   for(const {id} of map.getStyle().layers)if(id.startsWith('terrain-'))
     map.setPaintProperty(id,'raster-opacity',toggles.lights?(id==='terrain-detail'?.88:.95):0)
   if(map.getLayer('replay-names'))map.setLayoutProperty('replay-names','visibility',toggles.labels?'visible':'none')
-  map.setPaintProperty('earth','raster-opacity',toggles.lights?1:.33)
-  map.setPaintProperty('earth','raster-saturation',toggles.lights?0:-.99)
+  paintTheme(map,toggles.lights)
 }

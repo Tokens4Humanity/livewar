@@ -32,11 +32,11 @@ function Locator({c,focus,bounds}:{c:Conflict;focus:Landmark;bounds?:Bounds}){
     aria-label={'Recenter '+(bounds?'comparison':'map on '+focus.place)+' · '+atlas.title}
     title={focus.place+' · '+atlas.title+(atlas.year?' ('+atlas.year+' reference)':'')+' · Recenter'}>
     <svg viewBox="0 0 128 88" aria-hidden="true">
-      <path d={atlas.path} fill="#344b64" stroke="#90a6c1" strokeWidth="1.25" strokeLinejoin="round"/>
-      {atlas.lines&&<path d={atlas.lines} fill="none" stroke="#91a9c2" strokeWidth=".87"/>}
+      <path d={atlas.path} fill="var(--land)" stroke="var(--coast)" strokeWidth="1.25" strokeLinejoin="round"/>
+      {atlas.lines&&<path d={atlas.lines} fill="none" stroke="var(--border)" strokeWidth=".87"/>}
       {a&&b&&b[0]-a[0]<122&&b[1]-a[1]<86&&<rect x={a[0]} y={a[1]} width={b[0]-a[0]} height={b[1]-a[1]}
-        fill="#ffd68a33" stroke="#ffdc96" strokeWidth="1.5" rx=".8"/>}
-      <circle cx={x} cy={y} r={4.5} fill="#ffda91" stroke="#172133" strokeWidth={1.75}/>
+        fill="color-mix(in srgb,var(--high) 20%,transparent)" stroke="var(--high)" strokeWidth="1.5" rx=".8"/>}
+      <circle cx={x} cy={y} r={4.5} fill="var(--high)" stroke="var(--space-bg)" strokeWidth={1.75}/>
     </svg>
     <span>{atlas.title}</span>
   </button>

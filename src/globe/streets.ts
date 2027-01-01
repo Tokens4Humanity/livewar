@@ -1,5 +1,6 @@
 import type {Map as MapGL,LayerSpecification,ExpressionSpecification as Expr} from 'maplibre-gl'
 import {store,type Toggles} from '../app/store'
+import {paintTheme} from './theme'
 
 // Vector detail is requested only when the camera approaches a region. The
 // underlying Earth and relief layers stay available while tiles arrive.
@@ -64,4 +65,5 @@ export function attachStreets(map:MapGL,t:Toggles,fictional:boolean,archive:bool
   map.addSource('streets',{type:'vector',url:'https://tiles.openfreemap.org/planet'})
   for(const layer of details)map.addLayer(layer,'countries')
   streetVisibility(map,t,fictional,archive)
+  paintTheme(map,t.lights)
 }

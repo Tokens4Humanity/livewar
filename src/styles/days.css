@@ -2,24 +2,24 @@
 .days{background:var(--sky)}
 .days-stage{position:absolute;inset:var(--space) var(--space) calc(var(--space) - 4px) calc(var(--edge) + 6px);display:flex;flex-direction:column}
 .days-head{padding:2px 0 7px 36px}
-.days-head h1{display:flex;align-items:baseline;gap:13px;font-size:27px;font-weight:640;letter-spacing:-.045em;line-height:1.1;color:#f5f8ff}
+.days-head h1{display:flex;align-items:baseline;gap:13px;font-size:27px;font-weight:640;letter-spacing:-.045em;line-height:1.1;color:var(--text)}
 .days-head h1 b{font-size:78px;font-weight:720;letter-spacing:-.06em;line-height:.86;color:var(--blue);font-variant-numeric:tabular-nums}
 /* The row keeps the height of its button, so the wall stays still when a war is left out. */
-.days-scope{display:flex;align-items:center;gap:6px 12px;min-height:30px;margin-top:5px;font-size:14px;line-height:1.35;color:#c3cedd}
+.days-scope{display:flex;align-items:center;gap:6px 12px;min-height:30px;margin-top:5px;font-size:14px;line-height:1.35;color:var(--muted)}
 .days-scope p{display:flex;flex-wrap:wrap;gap:0 20px;font-size:inherit;color:inherit}
-.days-scope span+span{color:#eef3fb}
-.days-ask{height:30px;padding:0 11px;border-radius:9px;font-size:12.5px;font-weight:560;line-height:1;white-space:nowrap;color:#eaf3ff;background:#2c4360;flex:none}
-.days-ask:hover{background:#38557a}
+.days-scope span+span{color:var(--text)}
+.days-ask{height:30px;padding:0 11px;border-radius:9px;font-size:12.5px;font-weight:560;line-height:1;white-space:nowrap;color:var(--text);background:var(--raised);flex:none}
+.days-ask:hover{background:var(--bright-line)}
 .days-room{flex:1 1 0;min-height:0}
 .days-wall{position:relative;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:3px;outline-offset:4px!important}
 .days-wall canvas{position:absolute;left:0;top:0;display:block}
 .days-before{opacity:0;pointer-events:none}
-.days-tip{pointer-events:none;position:absolute;z-index:3;display:flex;gap:8px;padding:7px 10px;border-radius:9px;background:#2c415f;box-shadow:0 3px 12px #0007;font-size:12.5px;white-space:nowrap;color:#d3e1f5}
+.days-tip{pointer-events:none;position:absolute;z-index:3;display:flex;gap:8px;padding:7px 10px;border-radius:9px;background:var(--raised);box-shadow:0 3px 12px #0007;font-size:12.5px;white-space:nowrap;color:var(--text)}
 .days-tip b{color:white;font-weight:580}
 .days-foot{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:9px 0 0 36px}
-.days-foot p{font-size:12px;line-height:1.45;color:#a8b7cc}
-.days-foot b{font-weight:560;color:#dbe5f3}
-.days-foot button{flex:none;gap:6px;font-size:12px;line-height:1.45;color:#c3cedd}
+.days-foot p{font-size:12px;line-height:1.45;color:var(--muted)}
+.days-foot b{font-weight:560;color:var(--text)}
+.days-foot button{flex:none;gap:6px;font-size:12px;line-height:1.45;color:var(--muted)}
 .days-foot button:hover{color:white}
 .days-table{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
@@ -31,28 +31,28 @@
 .days-rail .era-picker button{height:38px}
 .days-rail .era-picker button:not(.era-date){width:38px}
 .days-rail .era-picker .era-date{flex:1;font-size:14px;font-weight:560}
-.days-rail footer{padding-top:12px;border-top:1px solid #ffffff12}
+.days-rail footer{padding-top:12px;border-top:1px solid var(--line)}
 .days-count{padding:21px var(--pad) 7px;font-size:17px;font-weight:660;letter-spacing:-.04em;word-spacing:.09em}
 .days-list{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:0 calc(var(--pad) - 9px) 14px}
 .days-list ul{list-style:none;margin:0;padding:0}
 .days-list li{position:relative;border-radius:11px}
-.days-list li+li:before{content:"";position:absolute;inset:0 9px auto;height:1px;background:#ffffff0f}
+.days-list li+li:before{content:"";position:absolute;inset:0 9px auto;height:1px;background:var(--line)}
 .days-list li:is(.open,:hover):before,.days-list li:is(.open,:hover)+li:before{opacity:0}
-.days-list li:hover{background:#ffffff08}
-.days-list li.open{background:#ffffff0c}
+.days-list li:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.days-list li.open{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .days-war{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;justify-content:stretch;gap:11px;width:100%;padding:10px 9px;text-align:left;border-radius:11px}
 .days-war:disabled{opacity:.6}
-.days-war i{width:10px;height:28px;border-radius:3px;box-shadow:inset 0 0 0 1.5px #55637a}
+.days-war i{width:10px;height:28px;border-radius:3px;box-shadow:inset 0 0 0 1.5px var(--faint)}
 .days-war b{display:block;font-size:14px;line-height:1.27;font-weight:585;letter-spacing:-.028em;text-wrap:pretty}
 .days-war small{display:block;margin-top:3px;font-size:12px;color:var(--muted);letter-spacing:-.012em}
 .days-war svg{color:var(--faint);transition:transform .15s}
 .open .days-war svg{transform:rotate(180deg)}
 .days-more{padding:0 9px 12px 30px}
-.days-more p{font-size:12.5px;line-height:1.45;color:#c3cedd;text-wrap:pretty}
+.days-more p{font-size:12.5px;line-height:1.45;color:var(--muted);text-wrap:pretty}
 .days-links{display:flex;flex-wrap:wrap;gap:3px 13px}
 .days-more .days-links{margin:7px 0 11px;font-size:12px}
 .days-list .gone{display:flex;align-items:center;padding-right:9px}
-.days-alone{margin:14px 9px 0;padding-top:17px;border-top:1px solid #ffffff12;font-size:14px;line-height:1.45;color:#c3cedd;text-wrap:balance}
+.days-alone{margin:14px 9px 0;padding-top:17px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--muted);text-wrap:balance}
 .days-alone b{display:block;margin-bottom:6px;font-size:36px;font-weight:700;letter-spacing:-.055em;line-height:1;word-spacing:.08em;color:var(--blue)}
 .days-note{margin:14px 9px 0;font-size:12.5px;line-height:1.45}
 .days-sources .source-row{align-items:flex-start}

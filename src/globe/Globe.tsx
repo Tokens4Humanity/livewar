@@ -14,6 +14,7 @@ import {cameraTarget,earthZoom,home,installOrbit,padding,patrolTarget,reduced} f
 import {positionPins,type Box} from './markers'
 import {attachStreets,streetVisibility,detailZoom} from './streets'
 import {stars} from './stars'
+import {paintTheme} from './theme'
 import {useBlocLayer,blocColors} from './layers/blocs'
 import {useForcesLayer} from './layers/forces'
 import {measures} from '../../shared/forces'
@@ -61,7 +62,7 @@ function Pins({map}:{map:MapGL}){
     return ()=>clearTimeout(timer)
   },[browsing,show,c,map])
   return <div ref={root} className="pin-wrap">
-    {wars.map((c,i)=><div className={'pin '+(hover===c.id?'hot':'')} data-pin={c.id} key={c.id} style={{'--tone':browsing?'#88c4ff':level(readings[c.id].score).color,'--delay':-i*1.336+'s'} as CSSProperties}>
+    {wars.map((c,i)=><div className={'pin '+(hover===c.id?'hot':'')} data-pin={c.id} key={c.id} style={{'--tone':browsing?'var(--ink)':level(readings[c.id].score).color,'--delay':-i*1.336+'s'} as CSSProperties}>
       <span className="leader"/>
       <button className="pin-button" aria-label={'Open '+c.name} onMouseEnter={()=>store().set({hovered:c.id})} onMouseLeave={()=>store().set({hovered:null})}
       onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))store().set({hovered:c.id})}} onBlur={()=>store().set({hovered:null})}
@@ -156,6 +157,13 @@ export function Globe(){
     window.addEventListener('resize',resize)
     return ()=>{window.removeEventListener('resize',resize);release();instance.remove();store().set({loaded:false})}
   },[])
+  useEffect(()=>{
+    if(!map)return
+    const repaint=()=>{paintTheme(map,store().toggles.lights);stars(background.current!)}
+    repaint()
+    window.addEventListener('themechange',repaint)
+    return ()=>window.removeEventListener('themechange',repaint)
+  },[map])
   useEffect(()=>{
     if(!map)return
     const id=selected?.id??world

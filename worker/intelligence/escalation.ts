@@ -45,5 +45,6 @@ export function measure(c:Conflict,events:WarEvent[],articles:NewsArticle[],now:
   const score=Math.round((f*.5+v*.3+(rhetoric??0)*.2)/(rhetoric===null?.8:1))
   return {score,velocity:v,kinetic:f,rhetoric,asOf:now,coverage:groups.size}
 }
-export const levels=[{name:'Critical',from:80,color:'#ff4f53'},{name:'High',from:55,color:'#ff9045'},{name:'Elevated',from:30,color:'#f7c759'},{name:'Low',from:0,color:'#6db9ed'}]
+// Colors are interface tokens, so the scale follows the theme.
+export const levels=[{name:'Critical',from:80,color:'var(--critical)'},{name:'High',from:55,color:'var(--high)'},{name:'Elevated',from:30,color:'var(--elevated)'},{name:'Low',from:0,color:'var(--low)'}]
 export const level=(score:number)=>levels.find(l=>score>=l.from)??levels[3]

@@ -28,7 +28,7 @@ import {clipFrame,type EventClip} from '../../simulation/eventReplay'
 import {isClaim} from '../../../shared/insight'
 
 type P=[number,number,number]
-type Color=[number,number,number,number]
+import {palette,sideColor as color,withAlpha,themeKey,type Color} from '../palette'
 // Claims are diamonds that read by shape, as in the panel: filled when
 // corroborated, outlined when reported, half filled when disputed.
 const diamonds=new Map<string,{id:string;url:string;width:number;height:number}>()
@@ -46,8 +46,6 @@ export function diamond(status:string,[r,g,b,a]:Color){
   }
   return icon
 }
-const colors=[[74,161,255],[255,95,84],[255,202,99]] as const
-const color=(n:number|undefined,a=255):Color=>[...(colors[n??1]??colors[2]),a]
 const trailLength=29
 const durationOf=(e:WarEvent)=>e.end?Math.max(1,e.end-e.timestamp):DAY
 function glyph(e:WarEvent,t:number,meter:number,chosen:boolean):Glyph{
@@ -147,9 +145,11 @@ function selectDrawables(c:Conflict,events:WarEvent[],time:number,focus:WarEvent
   return {pins,models}
 }
 function controlLayer(frame:Snapshot){
+  const {ink}=palette(),key=themeKey()
   return new GeoJsonLayer({id:'territory-'+(frame.theater??'all'),data:frame.display??frame.data,pickable:false,filled:true,stroked:true,
     getFillColor:f=>color(f.properties?.side,f.properties?.contextKm?(f.properties.side===0?10:12):f.properties?.side===0?45:72),
-    getLineColor:f=>f.properties?.contextKm?[0,0,0,0]:f.properties?.side===-1?[255,224,175,238]:color(f.properties?.side,178),
+    getLineColor:f=>f.properties?.contextKm?[0,0,0,0]:f.properties?.side===-1?withAlpha(ink,238):color(f.properties?.side,178),
+    updateTriggers:{getFillColor:key,getLineColor:key},
     getLineWidth:f=>f.properties?.side===-1?2.45:1.04,lineWidthUnits:'pixels',lineJointRounded:true,
     parameters:{depthWriteEnabled:false,depthCompare:'always'}})
 }
@@ -162,6 +162,7 @@ function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:M
     ...options.rings?places.map(p=>({xy:p.coordinates!,radius:7})):[]
   ])
   const layers:Layer[]=[],units:Layer[]=[]
+  const tone=palette(),key=themeKey()
   const opening=replay&&!store().clip&&openingPhase(c,time)
   const impact=c.mode==='simulation'&&models.find(g=>g.e.unit_type==='strike')
   const tick=impact?impact.progress:opening?openingFrame(time).aftermath:animated?(performance.now()%2200)/2200:.4
@@ -170,39 +171,39 @@ function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:M
     else layers.push(controlLayer(frame))
   }
   const nonCombat=(p:WarEvent)=>p.id.startsWith('milestone-')&&['ceasefire','diplomatic_shift','statement'].includes(p.event_type)
-  const spot=(p:WarEvent):Color=>nonCombat(p)?[114,213,243,235]:p.status==='simulated'||p.status==='reconstruction'?color(p.side):p.status==='reported'?[255,196,84,219]:p.event_type==='clash'?[255,126,82,216]:[255,76,80,224]
+  const spot=(p:WarEvent):Color=>nonCombat(p)?withAlpha(tone.calm,235):p.status==='simulated'||p.status==='reconstruction'?color(p.side):p.status==='reported'?withAlpha(tone.reported,219):p.event_type==='clash'?withAlpha(tone.strike,200):withAlpha(tone.strike,230)
   const depth={depthWriteEnabled:false,depthCompare:'always' as const}
   const clip=store().clip
   if(clip){
     const {event,elapsed}=clip,{pulse}=clipFrame(elapsed)
     const location=event.coordinates
-    const amber:Color=[255,207,119,233]
+    const amber:Color=withAlpha(tone.reported,233)
     if(options.rings){
       const base=event.precisionKm??0
       if(base>0)layers.push(new ScatterplotLayer({id:'replay-area',data:[location],getPosition:location,radiusUnits:'meters',getRadius:base*1000,
-        getFillColor:[255,205,119,22],stroked:true,getLineColor:[255,221,167,134],lineWidthUnits:'pixels',getLineWidth:1.6,parameters:depth}))
+        getFillColor:withAlpha(tone.reported,22),stroked:true,getLineColor:withAlpha(tone.reported,134),lineWidthUnits:'pixels',getLineWidth:1.6,parameters:depth}))
       layers.push(new ScatterplotLayer({id:'replay-center',data:[location],getPosition:location,radiusUnits:'pixels',getRadius:11,
-        getFillColor:[255,173,66,100],stroked:true,getLineColor:amber,lineWidthUnits:'pixels',getLineWidth:2,parameters:depth}))
+        getFillColor:withAlpha(tone.reported,100),stroked:true,getLineColor:amber,lineWidthUnits:'pixels',getLineWidth:2,parameters:depth}))
       if(pulse>0&&pulse<1)layers.push(new ScatterplotLayer({id:'replay-pulse',data:[location],getPosition:location,radiusUnits:'pixels',getRadius:13+59*pulse,
-        filled:false,stroked:true,getLineColor:[255,213,138,Math.round(245*(1-pulse))],lineWidthUnits:'pixels',getLineWidth:3,parameters:depth}))
+        filled:false,stroked:true,getLineColor:withAlpha(tone.reported,Math.round(245*(1-pulse))),lineWidthUnits:'pixels',getLineWidth:3,parameters:depth}))
     }
     const pt=models[0].pos
-    if(options.paths)layers.push(new PathLayer({id:'flight-height',data:[pt],getPath:()=>[[pt[0],pt[1],0],pt],getColor:[215,238,255,170],
+    if(options.paths)layers.push(new PathLayer({id:'flight-height',data:[pt],getPath:()=>[[pt[0],pt[1],0],pt],getColor:withAlpha(tone.ink,170),
       getWidth:1.5,widthUnits:'pixels',parameters:depth}))
   }
   if(focus?.coordinates&&focus.precisionKm){
-    layers.push(new ScatterplotLayer<WarEvent>({id:'location-precision',data:[focus],getPosition:e=>e.coordinates!,radiusUnits:'meters',getRadius:e=>(e.precisionKm??10)*1000,lineWidthUnits:'pixels',getLineWidth:1.45,stroked:true,getLineColor:[255,230,178,180],getFillColor:[255,213,167,24],parameters:depth}))
+    layers.push(new ScatterplotLayer<WarEvent>({id:'location-precision',data:[focus],getPosition:e=>e.coordinates!,radiusUnits:'meters',getRadius:e=>(e.precisionKm??10)*1000,lineWidthUnits:'pixels',getLineWidth:1.45,stroked:true,getLineColor:withAlpha(tone.ink,180),getFillColor:withAlpha(tone.ink,24),parameters:depth}))
   }
   if(options.rings&&pins.length){
     layers.push(new ScatterplotLayer<WarEvent>({id:'area-glow',data:pins,getPosition:e=>e.coordinates!,radiusUnits:'meters',getRadius:e=>(e.precisionKm??10)*1000,radiusMinPixels:8,radiusMaxPixels:28,
-      getFillColor:e=>[...spot(e).slice(0,3),e.id===focus?.id?90:17] as Color,parameters:depth}))
+      getFillColor:e=>[...spot(e).slice(0,3),e.id===focus?.id?90:17] as Color,updateTriggers:{getFillColor:[key,focus?.id]},parameters:depth}))
     const claims=pins.filter(isClaim),dots=pins.filter(p=>!isClaim(p))
     const radius=(e:WarEvent)=>e.id===focus?.id?8:3.3+Math.min(5,Math.log(e.weight??1))
     if(claims.length)layers.push(new IconLayer<WarEvent>({id:'event-claims',data:claims,pickable:true,getPosition:e=>e.coordinates!,
-      getIcon:e=>diamond(e.status,spot(e)),sizeUnits:'pixels',getSize:e=>radius(e)*2.9,updateTriggers:{getSize:focus?.id},parameters:depth}))
-    layers.push(new ScatterplotLayer<WarEvent>({id:'events',data:dots,pickable:true,getPosition:e=>e.coordinates!,radiusUnits:'pixels',getRadius:radius,stroked:true,lineWidthUnits:'pixels',getLineWidth:1.05,getLineColor:[255,230,221,202],getFillColor:spot,parameters:depth}))
+      getIcon:e=>diamond(e.status,spot(e)),sizeUnits:'pixels',getSize:e=>radius(e)*2.9,updateTriggers:{getSize:focus?.id,getIcon:key},parameters:depth}))
+    layers.push(new ScatterplotLayer<WarEvent>({id:'events',data:dots,pickable:true,getPosition:e=>e.coordinates!,radiusUnits:'pixels',getRadius:radius,stroked:true,lineWidthUnits:'pixels',getLineWidth:1.05,getLineColor:withAlpha(tone.halo,220),getFillColor:spot,updateTriggers:{getFillColor:key,getLineColor:key},parameters:depth}))
     const pulses=pins.slice(0,6).filter(p=>p.status!=='simulated'&&!nonCombat(p))
-    layers.push(new ScatterplotLayer<WarEvent>({id:'event-ripples',data:pulses,getPosition:e=>e.coordinates!,radiusUnits:'pixels',getRadius:7+22*tick,stroked:true,filled:false,lineWidthUnits:'pixels',getLineWidth:1.5,getLineColor:[255,132,79,Math.round(222*(1-tick))],parameters:depth}))
+    layers.push(new ScatterplotLayer<WarEvent>({id:'event-ripples',data:pulses,getPosition:e=>e.coordinates!,radiusUnits:'pixels',getRadius:7+22*tick,stroked:true,filled:false,lineWidthUnits:'pixels',getLineWidth:1.5,getLineColor:withAlpha(tone.strike,Math.round(222*(1-tick))),parameters:depth}))
   }
   if(options.rings)layers.push(...attackLayers(attacks,[...pins,...models.map(g=>g.e)].map(e=>e.coordinates!),focus?.id))
   if(options.paths){
@@ -217,21 +218,21 @@ function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:M
       const wing=(angle:number):P=>[x-scale*Math.cos(angle)/co,y-scale*Math.sin(angle),z]
       return {e:g.e,vertices:[wing(theta-.55),g.path[idx],wing(theta+.55)]}
     })
-    if(arrows.length)layers.push(new PathLayer<(typeof arrows)[number]>({id:'arrow-heads',data:arrows,getPath:g=>g.vertices,widthUnits:'pixels',getWidth:2,getColor:g=>color(g.e.side,251),capRounded:true,jointRounded:true,parameters:depth}))
+    if(arrows.length)layers.push(new PathLayer<(typeof arrows)[number]>({id:'arrow-heads',data:arrows,getPath:g=>g.vertices,widthUnits:'pixels',getWidth:2,getColor:g=>color(g.e.side,251),updateTriggers:{getColor:key},capRounded:true,jointRounded:true,parameters:depth}))
     if(paths.length){
       if(vectors.length&&!opening&&(!clip||clip.event.path))layers.push(new PathLayer<Glyph>({id:'vectors',data:vectors,
         getPath:g=>c.mode==='simulation'&&!g.chosen?g.path.slice(Math.floor(g.progress*(g.path.length-1))):g.path,
-        widthUnits:'pixels',getWidth:g=>g.air?1.65:1.55,getColor:g=>color(g.e.side,119),capRounded:true,jointRounded:true,parameters:depth}))
-      layers.push(new TripsLayer<Glyph>({id:'moving-trails',data:paths,getPath:g=>g.path,getTimestamps:g=>g.timestamps,currentTime:0,trailLength:opening?100:clip?52:trailLength,fadeTrail:true,widthUnits:'pixels',getWidth:g=>g.visual==='glide'?4.5:g.visual?2.45:clip?4.5:3.3,getColor:g=>g.visual==='glide'?[255,192,87]:g.visual||clip||g.e.side===0?[143,218,255]:[255,191,116],capRounded:true,jointRounded:true,parameters:depth}))
+        widthUnits:'pixels',getWidth:g=>g.air?1.65:1.55,getColor:g=>color(g.e.side,119),updateTriggers:{getColor:key},capRounded:true,jointRounded:true,parameters:depth}))
+      layers.push(new TripsLayer<Glyph>({id:'moving-trails',data:paths,getPath:g=>g.path,getTimestamps:g=>g.timestamps,currentTime:0,trailLength:opening?100:clip?52:trailLength,fadeTrail:true,widthUnits:'pixels',getWidth:g=>g.visual==='glide'?4.5:g.visual?2.45:clip?4.5:3.3,getColor:g=>g.visual==='glide'?tone.reported:g.visual||clip||g.e.side===0?tone.sides[0]:tone.sides[1],updateTriggers:{getColor:key},capRounded:true,jointRounded:true,parameters:depth}))
     }
   }
   if(options.rings){
     const ground=models.filter(g=>!g.visual&&g.e.unit_type!=='strike')
     layers.push(new ScatterplotLayer<Glyph>({id:'unit-feet',data:ground,getPosition:g=>[g.pos[0],g.pos[1]],getRadius:g=>clip?7:g.size*1.1,radiusUnits:'pixels',stroked:true,getLineWidth:1.45,lineWidthUnits:'pixels',
-      getFillColor:g=>clip?[151,216,255,65]:color(g.e.side,55),
-      getLineColor:g=>clip?[176,223,255,212]:color(g.e.side,218),parameters:depth}))
+      getFillColor:g=>clip?color(0,65):color(g.e.side,55),
+      getLineColor:g=>clip?color(0,212):color(g.e.side,218),updateTriggers:{getFillColor:key,getLineColor:key},parameters:depth}))
     const targets=models.filter(g=>g.e.unit_type==='strike')
-    if(targets.length)layers.push(new ScatterplotLayer<Glyph>({id:'impact',data:targets,getPosition:g=>[g.pos[0],g.pos[1]],getRadius:12+tick*37,radiusUnits:'pixels',stroked:true,getLineWidth:2,lineWidthUnits:'pixels',getFillColor:[255,103,23,Math.round(59*(1-tick))],getLineColor:[255,146,82,Math.round(244*(1-tick))],parameters:depth}))
+    if(targets.length)layers.push(new ScatterplotLayer<Glyph>({id:'impact',data:targets,getPosition:g=>[g.pos[0],g.pos[1]],getRadius:12+tick*37,radiusUnits:'pixels',stroked:true,getLineWidth:2,lineWidthUnits:'pixels',getFillColor:withAlpha(tone.strike,Math.round(59*(1-tick))),getLineColor:withAlpha(tone.strike,Math.round(244*(1-tick))),parameters:depth}))
   }
   if(options.units){
     const groups=new Map<Model,Glyph[]>()
@@ -249,7 +250,7 @@ function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:M
         parameters:{depthCompare:'less-equal',depthWriteEnabled:true}}))
     }
   }else if(models.length){
-    layers.push(new ScatterplotLayer<Glyph>({id:'unit-dots',data:models,pickable:true,getPosition:g=>g.pos,getRadius:4,radiusUnits:'pixels',getFillColor:g=>g.visual==='glide'?[255,197,72,255]:g.visual?color(0):color(g.e.side),parameters:depth}))
+    layers.push(new ScatterplotLayer<Glyph>({id:'unit-dots',data:models,pickable:true,getPosition:g=>g.pos,getRadius:4,radiusUnits:'pixels',getFillColor:g=>g.visual==='glide'?withAlpha(tone.reported):g.visual?color(0):color(g.e.side),updateTriggers:{getFillColor:key},parameters:depth}))
   }
   return {layers,units}
 }

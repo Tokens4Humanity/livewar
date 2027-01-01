@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import type {Map,MapMouseEvent,ExpressionSpecification,FilterSpecification} from 'maplibre-gl'
 import {blocById,membersOf} from '../../../shared/blocs'
 
-export const blocColors=['#8fb3d9','#c9a03a']
+export const blocColors=['#86a0ac','#c9a03a']
 const layers=['bloc-fill','bloc-both','bloc-line','bloc-hit']
 function stripes(){
   const size=12,canvas=document.createElement('canvas')
