@@ -1,4 +1,4 @@
-import {countries,type CountryField,type CountryFact,type Indicator} from '../../shared/countries'
+import {countries,fuels,type CountryField,type CountryFact,type Fuel,type Indicator} from '../../shared/countries'
 import {world} from '../../shared/forces'
 export type Fact=CountryFact&{code:string;field:CountryField}
 // A reading without a value withdraws what was stored for that field.
@@ -8,8 +8,9 @@ const byIso3=new Map(Object.entries(countries).map(([code,c])=>[c.iso3,code]))
 const positive=(v:unknown):v is number=>typeof v==='number'&&v>0
 export function parseWorldBank(field:Indicator,body:any):Fact[]{
   return (body?.[1]??[]).flatMap((r:any):Fact[]=>{
-    const code=String(r.country?.id).toLowerCase()
-    return world.has(code)&&positive(r.value)?[{code,field,value:r.value,year:Number(r.date)}]:[]
+    // "1W" is the World Bank's world total, which bloc shares are measured against.
+    const code=r.country?.id==='1W'?'world':String(r.country?.id).toLowerCase()
+    return (world.has(code)||code==='world')&&positive(r.value)?[{code,field,value:r.value,year:Number(r.date)}]:[]
   })
 }
 // The nine states with nuclear weapons, by the ISO code Our World in Data uses.
@@ -29,6 +30,26 @@ export function parseWarheads(csv:string):Fact[]{
     if(key&&positive(fact.value)&&!((latest.get(key)?.year??0)>fact.year))latest.set(key,fact)
   }
   return [...latest.values()]
+}
+// ISO codes, three letters then two, of the producers in the energy series.
+const producers=new Map(('AFGaf AGOao ALBal AREae ARGar ARMam AUSau AUTat AZEaz BELbe BGDbd BGRbg BHRbh BIHba BLRby BLZbz BOLbo BRAbr BRBbb BRNbn BTNbt BWAbw CANca CHLcl CHNcn CIVci CMRcm CODcd COGcg '+
+  'COLco CUBcu CZEcz DEUde DNKdk DZAdz ECUec EGYeg ESPes ETHet FRAfr GABga GBRgb GEOge GHAgh GNQgq GRCgr GTMgt GUYgy HRVhr HUNhu IDNid INDin IRLie IRNir IRQiq ISRil ITAit JORjo JPNjp KAZkz KGZkg '+
+  'KHMkh KORkr KWTkw LAOla LBYly LTUlt MARma MEXmx MKDmk MMRmm MNEme MNGmn MOZmz MWImw MYSmy NERne NGAng NLDnl NORno NPLnp NZLnz OMNom PAKpk PERpe PHLph PNGpg POLpl PRKkp QATqa ROUro RUSru RWArw '+
+  'SAUsa SDNsd SENsn SRBrs SSDss SURsr SVKsk SVNsi SWZsz SYRsy TCDtd THAth TJKtj TKMtm TLStl TTOtt TUNtn TURtr TWNtw TZAtz UKRua USAus UZBuz VENve VNMvn YEMye ZAFza ZMBzm ZWEzw').split(' ').map(x=>[x.slice(0,3),x.slice(3)]))
+// Our World in Data's fossil fuel production: entity,code,year,<fuel>_production_twh.
+export function parseEnergy(field:Fuel,csv:string):Reading[]{
+  const [head,...lines]=csv.trim().split(/\r?\n/)
+  const columns=cellsOf(head),at=(name:string)=>columns.indexOf(name)
+  const [code,year,amount]=[at('code'),at('year'),at(fuels[field]+'_production_twh')]
+  if(code<0||year<0||amount<0)return []
+  const latest=new Map<string,{value:number;year:number}>()
+  for(const line of lines){
+    const cells=cellsOf(line),key=cells[code]==='OWID_WRL'?'world':producers.get(cells[code])
+    const read={value:Number(cells[amount]),year:Number(cells[year])}
+    if(key&&cells[amount]!==''&&!((latest.get(key)?.year??0)>read.year))latest.set(key,read)
+  }
+  // Production that has stopped withdraws the last stored figure.
+  return [...latest].map(([key,read]):Reading=>read.value>0?{code:key,field,...read}:{code:key,field})
 }
 export function parseUnhcr(body:any):Fact[]{
   const latest=new Map<string,any>()

@@ -244,6 +244,59 @@ The World Bank does not carry SIPRI's flags for estimated values, so spending is
 
 ## Blocs
 
-Membership of the blocs on the map lives in [shared/blocs.ts](../shared/blocs.ts), with one official source and check date per bloc: the organisation's own page where it could be read (NATO, European Union, CSTO, ECOWAS, SCO, African Union), otherwise a government or United Nations page. These pages state the current members. Many joining and leaving years were compiled earlier from secondary sources and still need an official citation. A conflict is linked to a bloc only when a member is named as a party in the conflict's own party list, which the conflict panel shows; a flag alone does not count. Blocs appear on the Active and Forces pages, never in the Archive, because the map shows current membership. On Forces a bloc filters the ranking to its members and only outlines them on the globe. India's 2026 BRICS presidency also lists Saudi Arabia, which is left out until a second source confirms it. Membership is not yet refreshed automatically.
+Membership of the blocs on the map lives in [shared/blocs.ts](../shared/blocs.ts), with one official source and check date per bloc: the organisation's own page where it could be read (NATO, European Union, CSTO, ECOWAS, SCO, African Union), otherwise a government or United Nations page. These pages state the current members. Many joining and leaving years were compiled earlier from secondary sources and still need an official citation. A conflict is linked to a bloc only when a member is named as a party in the conflict's own party list, which the conflict panel shows; a flag alone does not count. Blocs appear on the Active and Forces pages with current members, and in the Archive for a chosen date with that year's members. On Forces a bloc filters the ranking to its members and only outlines them on the globe. India's 2026 BRICS presidency also lists Saudi Arabia, which is left out until a second source confirms it. Membership is not yet refreshed automatically.
+
+### Blocs in the Archive
+
+With a date chosen on the era bar (`/archive?date=1955-06-01&blocs=nato`), the chosen blocs show the members of that year. The rules:
+
+- A member counts from the year it joined to the year before it left. Published changes from the daily check count too.
+- A bloc shows nobody before its founding year. That is the first year on its list, except for the African Union (2002, from [its own overview](https://au.int/en/overview)), the Arab League (1945, from [the EEAS page](https://www.eeas.europa.eu/eeas/league-arab-states-las-and-eu_en)) and the G20 (1999, from the [IMF](https://www.imf.org/external/np/exr/facts/groups.htm)).
+- A member with no recorded joining year is never assumed for a past year. It is outlined with dashes and counted apart as "undated". This covers most of the Arab League, the G20, the OAS and ECOWAS, and Australia in the Quad.
+- African Union years come from the member table on its own page. Before 2002 they are the years of joining the Organisation of African Unity.
+- The map uses today's borders, so a state that no longer exists, such as the USSR, is not drawn.
+- The list records one spell per membership, so a member that left and later came back is shown as a member throughout. In OPEC this affects Gabon and Ecuador.
+- Archive links without a date ignore blocs.
+
+### Bloc card
+
+On Active, a bloc opens as a card in the side panel (`/?blocs=brics&card=brics`). It shows:
+
+- The members.
+- The bloc's share of world population, GDP and military spending.
+- Membership changes by year.
+- The monitored conflicts in which a member is a party.
+
+The shares add up each member's latest World Bank value and divide the sum by the World Bank's world total for the same series: `SP.POP.TOTL`, `NY.GDP.MKTP.CD`, and `MS.MIL.XPND.CD` from SIPRI. The daily country job stores the world total under the code `world`, and `GET /api/world` serves it with the member values. The card names any member with no value, or with a value older than the world total's year.
+
+Resources and influence are counted the same way:
+
+- **Oil, gas and coal production**, in terawatt-hours, from the Energy Institute's Statistical Review and the EIA as republished by [Our World in Data](https://ourworldindata.org/fossil-fuels). The world total is that series' own World row. Some countries lag a year, and the card says so.
+- **Exports of goods and services** (`NE.EXP.GNFS.CD`), trade between members included.
+- **Exports of major arms** (`MS.MIL.XPRT.KD`, SIPRI trend-indicator values, which measure volume and are not prices). Only figures from the same year as the world total are added.
+- **Nuclear warheads**: the FAS estimates. The world total is the sum of the nine states that have any.
+- **Permanent seats on the UN Security Council**: the five named by the [UN](https://main.un.org/securitycouncil/en/content/current-members).
+
+A member absent from the production, arms or warhead series is counted as zero there; in the other series it is named as having no data. Minerals, reserves and voting shares in financial institutions are not in the card.
+
+Membership changes come from the years on the membership list, so they carry the same caveat as those years. Members listed without a year are left out of the changes.
+
+The card shows only direct participation, by the rule above. Support such as arms or funding is not in the card yet.
+
+### Daily membership check
+
+Once a day a queue job (`kind: 'blocs'`) compares each list with two sources:
+
+- **The official page the bloc already cites.** The job reads the page and finds the country names on it. PDFs and pages that refuse automated requests cannot be read; OPEC, the OAS, the Alliance of Sahel States and the Quad are in that case today.
+- **Wikidata**, only to cross-check: the "member of" statements (P463) of each country, with their start (P580) and end (P582) dates. The bloc items are listed in `shared/membership.ts`.
+
+The rule:
+
+- **Join.** Wikidata lists a current member that is not on our list. The official page must also name the country. The page alone never adds a member, because pages also name partners, observers and summit hosts.
+- **Departure.** Wikidata gives the member an end date, and the official page is a full list that leaves it out. A page counts as a full list only if it names at least 80% of the current members. A member simply missing from Wikidata is not a departure.
+- **Publication.** A change is published when both sources agree on two checks at least a day apart, so a Wikidata edit reverted within a day is never published.
+- **Pending.** A change backed by one source stays pending. This includes a full official list that leaves out a member Wikidata still lists. A pending change is shown on the card as pending and is never applied.
+
+Changes are stored in `bloc_changes` with the year, the sources, when they were first found and when both sources first agreed. Rows are never deleted: a published change stays even if a source later drops it. A pending change that the latest check no longer reports is hidden. `GET /api/blocs` serves the published changes, the pending ones from the latest check, and when each bloc was checked. The site applies published changes to the lists in `shared/blocs.ts` when they arrive, so the map, the card, the Forces page and the country panel count the same members. The lists in the code remain the reviewed baseline: a published change should later be written into them, with its source.
 
 Country shapes in [countries.geojson](../public/maps/countries.geojson) are [Natural Earth](https://www.naturalearthdata.com/) 1:50m, public domain, built with [countries-map.mjs](../scripts/countries-map.mjs). Borders follow that dataset and are not a statement on any territorial claim.

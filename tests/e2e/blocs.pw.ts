@@ -22,15 +22,15 @@ test('choosing blocs marks the parties, keeps the address and stops at two',asyn
   await expect(page.locator('.conflict-row.apart')).toHaveCount(0)
 })
 
-test('Archive hides the blocs and Active keeps them, on links and on the way back',async({page})=>{
+test('Archive shows blocs only for a chosen date and Active keeps them on the way back',async({page})=>{
   await page.goto('/?blocs=nato,eu')
   await expect(page.getByRole('button',{name:'Remove NATO'})).toBeVisible()
   await page.getByRole('link',{name:'Archive',exact:true}).click()
   await expect(page).toHaveURL(/\/archive$/)
   await expect(page.locator('.bloc-bar,.bloc-legend')).toHaveCount(0)
   await page.getByRole('slider',{name:'Archive date'}).press('ArrowLeft')
-  await expect(page).toHaveURL(/date=/)
-  await expect(page).not.toHaveURL(/blocs=/)
+  await expect(page).toHaveURL(/date=.*blocs=nato,eu$/)
+  await expect(page.getByRole('button',{name:'Remove NATO'})).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(/\/\?blocs=nato,eu$/)
   await expect(page.getByRole('button',{name:'Remove EU'})).toBeVisible()
@@ -40,12 +40,18 @@ test('Archive hides the blocs and Active keeps them, on links and on the way bac
   await expect(page.locator('.bloc-legend')).toContainText('NATO')
 })
 
-test('a direct Archive link ignores blocs and its pins stay clickable',async({page})=>{
+test('a direct Archive link without a date ignores blocs',async({page})=>{
+  await page.goto('/archive?blocs=nato,brics')
+  await expect(page).not.toHaveURL(/blocs=/)
+  await expect(page.locator('.bloc-bar,.bloc-legend,.bloc-tip')).toHaveCount(0)
+})
+
+test('a dated Archive link shows that year’s members and leaves the pins clickable',async({page})=>{
   await page.setViewportSize({width:761,height:580})
   await page.goto('/archive?date=1944-06-06&blocs=nato,brics')
   await expect(page.locator('.map')).toHaveAttribute('data-idle','yes')
-  await expect(page).not.toHaveURL(/blocs=/)
-  await expect(page.locator('.bloc-bar,.bloc-legend,.bloc-tip')).toHaveCount(0)
+  await expect(page).toHaveURL(/date=1944-06-06&blocs=nato,brics$/)
+  await expect(page.getByRole('button',{name:'Remove NATO'})).toContainText('not yet founded')
   await page.locator('[data-pin=ww2] button').click()
   await expect(page).toHaveURL(/\/world-war-ii-205$/)
 })
@@ -81,4 +87,71 @@ test('conflict labels follow the parties in each conflict panel, not its flags',
   await expect(row('Kashmir').locator('.bloc-tag')).toHaveText('India is a party')
   await expect(row('Hezbollah').locator('.bloc-tag')).toHaveCount(0)
   await expect(row('Hezbollah')).toHaveClass(/apart/)
+})
+
+test('a bloc card lists members, world shares, changes and linked conflicts',async({page})=>{
+  await page.route('**/api/world',r=>r.fulfill({json:{facts:[
+    {code:'world',field:'population',value:8e9,year:2025,checked:Date.parse('2026-12-30')},
+    ...['br','ru','in','cn','za','eg','et','ir','ae','id'].map(code=>({code,field:'population',value:3.2e8,year:2025,checked:1}))
+  ]}}))
+  await page.goto('/?blocs=brics')
+  await page.getByRole('button',{name:'Blocs',exact:true}).click()
+  await page.getByRole('button',{name:'BRICS card',exact:true}).click()
+  await expect(page).toHaveURL(/blocs=brics&card=brics$/)
+  const card=page.getByRole('region',{name:'BRICS card'})
+  await expect(card.getByRole('heading',{name:'BRICS',exact:true})).toBeVisible()
+  await expect(card.locator('.bloc-members li')).toHaveCount(10)
+  await expect(card.locator('.bloc-weight')).toContainText('40%')
+  await expect(card.locator('.bloc-weight')).toContainText('of the world’s population')
+  await expect(card.locator('.bloc-seats')).toContainText('2 of 5 permanent seats')
+  await expect(card.locator('.bloc-changes')).toContainText('Joined: Egypt, Ethiopia, Iran, United Arab Emirates')
+  const ukraine=card.locator('.bloc-conflicts a',{hasText:'Russia–Ukraine'})
+  await expect(ukraine).toContainText('Russia is a party')
+  // The link survives a reload and closes with Escape.
+  await page.reload()
+  await expect(page.getByRole('region',{name:'BRICS card'})).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('region',{name:'BRICS card'})).toHaveCount(0)
+  await expect(page).toHaveURL(/\?blocs=brics$/)
+  // Opening a conflict from the card leaves the card behind.
+  await page.goto('/?blocs=brics&card=brics')
+  await page.getByRole('region',{name:'BRICS card'}).locator('.bloc-conflicts a',{hasText:'Russia–Ukraine'}).click()
+  await expect(page).not.toHaveURL(/card=/)
+  await expect(page.locator('.identity h1')).toContainText('Russia')
+})
+test('the daily check applies published changes and shows pending ones apart',async({page})=>{
+  const at=Date.parse('2027-03-02T04:00:00Z'),wikidata={name:'Wikidata',url:'https://www.wikidata.org/wiki/Q243630'}
+  await page.route('**/api/blocs',r=>r.fulfill({json:{checks:[{bloc:'brics',checked:at,official:'read'}],changes:[
+    {bloc:'brics',code:'sa',change:'joined',year:2027,status:'published',sources:[{name:'Government of India',url:'https://mybharat.gov.in/pages/brics_2026'},wikidata],found:at-86400000},
+    {bloc:'brics',code:'by',change:'joined',year:2027,status:'pending',sources:[wikidata],found:at}
+  ]}}))
+  await page.goto('/?blocs=brics&card=brics')
+  const card=page.getByRole('region',{name:'BRICS card'})
+  await expect(card.locator('.bloc-members li')).toHaveCount(11)
+  await expect(card.locator('.bloc-members')).toContainText('Saudi Arabia')
+  await expect(card.locator('.bloc-members')).not.toContainText('Belarus')
+  await expect(card.locator('.bloc-changes')).toContainText('Joined: Saudi Arabia')
+  await expect(card.locator('.bloc-found li.published')).toContainText('Both sources agree')
+  await expect(card.locator('.bloc-found li.pending')).toContainText('Joined in 2027: Belarus')
+  await expect(card.locator('.bloc-card-source')).toContainText('checked 2 Mar 2027 against Wikidata by the daily check')
+  await expect(page.locator('.bloc-legend')).toContainText('11 countries')
+})
+test('the era bar changes which members the blocs count',async({page})=>{
+  await page.setViewportSize({width:1440,height:900})
+  await page.goto('/archive?date=1955-06-01&blocs=nato,arab-league')
+  const nato=page.getByRole('button',{name:'Remove NATO'}),arab=page.getByRole('button',{name:'Remove Arab League'})
+  await expect(nato).toContainText('15')
+  await expect(arab).toContainText('0 + 22 undated')
+  await expect(page.locator('.bloc-legend')).toContainText('15 countries in 1955')
+  await expect(page.locator('.bloc-legend')).toContainText('no joining year')
+  await expect(page.locator('.bloc-legend')).not.toContainText('conflict')
+  const slider=page.getByRole('slider',{name:'Archive date'})
+  await slider.press('Home')
+  await expect(nato).toContainText('not yet founded')
+  await expect(page).toHaveURL(/date=1914-01-01&blocs=nato,arab-league$/)
+  await slider.press('End')
+  await expect(nato).toContainText('32')
+  await slider.press('Escape')
+  await expect(page.locator('.bloc-bar,.bloc-legend')).toHaveCount(0)
+  await expect(page).not.toHaveURL(/blocs=/)
 })

@@ -18,14 +18,17 @@ export const countries:Record<string,Country>={
   ye:row('Yemen','YEM')
 }
 export const taxdaqUrl=(code:string)=>countries[code]?.taxdaq&&'https://taxdaq.org/countries/'+countries[code].taxdaq
-export const indicators={population:'SP.POP.TOTL',military_gdp:'MS.MIL.XPND.GD.ZS',military_usd:'MS.MIL.XPND.CD',personnel:'MS.MIL.TOTL.P1'} as const
+export const indicators={population:'SP.POP.TOTL',gdp:'NY.GDP.MKTP.CD',military_gdp:'MS.MIL.XPND.GD.ZS',military_usd:'MS.MIL.XPND.CD',personnel:'MS.MIL.TOTL.P1',exports:'NE.EXP.GNFS.CD',arms_exports:'MS.MIL.XPRT.KD'} as const
 export type Indicator=keyof typeof indicators
-export type CountryField=Indicator|'established'|'capital'|'head'|'refugees'|'idps'|'warheads'
+// Energy production, in terawatt-hours a year.
+export const fuels={oil_twh:'oil',gas_twh:'gas',coal_twh:'coal'} as const
+export type Fuel=keyof typeof fuels
+export type CountryField=Indicator|Fuel|'established'|'capital'|'head'|'refugees'|'idps'|'warheads'
 export type CountryFact={value:number|string;year?:number;event?:string;url?:string}
 export type CountryCard={code:string;name:string;facts:Partial<Record<CountryField,CountryFact&{checked:number}>>}
 export function factSource(field:CountryField,code:string,url?:string):{name:string;url:string}{
   if(field in indicators){
-    const name=field==='population'?'World Bank':field==='personnel'?'IISS via World Bank':'SIPRI via World Bank'
+    const name=field==='population'||field==='gdp'||field==='exports'?'World Bank':field==='personnel'?'IISS via World Bank':'SIPRI via World Bank'
     return {name,url:'https://data.worldbank.org/indicator/'+indicators[field as Indicator]+'?locations='+code.toUpperCase()}
   }
   if(field==='refugees'||field==='idps')return {name:'UNHCR',url:'https://www.unhcr.org/refugee-statistics/'}
