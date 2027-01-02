@@ -19,7 +19,7 @@ export interface Conflict {
   history?:{epoch:string; ucdpFirst:string; ucdpCount:number; milestones:WarEvent[]; regional?:{count:number;url:string;unmapped:number;monthOnly:number;yearOnly:number}}
   views?:ArchiveView[]; jumps?:ArchiveJump[]; emblem?:Model
   sourceKeys?:string[]
-  asOf:string; emerging?:boolean; shortOperation?:boolean; trend:number[]; mentions:number[]; types:number[]; subtitle?:string
+  asOf:string; emerging?:boolean; shortOperation?:boolean; trend:number[]; deaths:number[]; types:number[]; subtitle?:string
 }
 export type SourceRole='official'|'context'|'press'
 export interface Assessment {
@@ -61,7 +61,8 @@ export interface Outlook {
   asOf:number; model:string; horizon:number; scenarios:Prediction[]; simulated:boolean
 }
 export interface Reading {
-  score:number; velocity:number|null; kinetic:number; rhetoric:number|null; asOf:number; coverage:number
+  // Velocity, kinetic and rhetoric describe the news alone. Archive is the score of the deaths UCDP recorded.
+  score:number; velocity:number|null; kinetic:number|null; rhetoric:number|null; archive:number|null; asOf:number; coverage:number
 }
 export interface LiveState {
   aviation?:import('./airspace').AviationSnapshot

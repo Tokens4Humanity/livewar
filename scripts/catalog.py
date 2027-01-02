@@ -21,6 +21,7 @@ def write(path,d):
     Path(path).write_text(json.dumps(d,ensure_ascii=False,separators=(',',':'))+'\n')
 def clean(s):
     return s.replace('Government of ','').replace(' (Soviet Union)','').replace(' (North Yemen)','').replace(' (Burma)','').replace(' (Zaire)','').replace('United States of America','United States').strip()
+def month(d):return d.year*12+d.month
 def event_type(s):
     # Rough historical categories only for headlines that explicitly name them.
     s=s.lower()
@@ -33,7 +34,7 @@ def attacker(s):
     return ('Government of ' if s.startswith('Government of ') else '')+clean(s).split(';')[0]
 def readrows():
     yield from cached('ged.zip','ged/ged261-csv.zip')
-    for v in ['26_01_26_09','26_0_10','26_0_11']:
+    for v in json.loads(Path('data/conflicts/ucdp-candidates.json').read_text()):
         yield from cached(v+'.csv','candidateged/GEDEvent_v'+v+'.csv')
 def make():
     prio={a['conflict_id']:a for a in cached('prio.zip','ucdpprio/ucdp-prio-acd-261-csv.zip')}
@@ -67,7 +68,7 @@ def make():
         theaters.append(dict(id=slug,name=name,label=label,flags=flags.split(','),region=region,center=[float(x),float(y)],zoom=float(z),parties=actors.split(';'),ids=codes,start=date,precision=precision,basis=basis,source=url or source,keywords=terms.split(','),mode='monitored'))
     byid={c['id']:c for c in theaters}
     seen=set()
-    cutoff=day('2026-11-30')
+    cutoff=day('2026-11-30')  # Always the last day of a month
     for a in readrows():
         if a['id'] in seen:continue
         seen.add(a['id'])
@@ -104,7 +105,7 @@ def make():
         km=25 if step==.25 else 55 if step==.5 else 110 if p==4 else 220
         pos=round(x/step)*step,round(y/step)*step
         if kind!='3':places[slug][a['country']]+=1
-        (attacks if kind=='3' else data)[slug].append([date,*pos,region,event_type(a['source_headline']),actors,km,int(a['id']),sources,int(a['date_prec'] or 1),a['date_end'][:10],min(16,int(a['number_of_sources'] or '1'))])
+        (attacks if kind=='3' else data)[slug].append([date,*pos,region,event_type(a['source_headline']),actors,km,int(a['id']),sources,int(a['date_prec'] or 1),a['date_end'][:10],int(a['best'])])
     for c in theaters:
         slug=c['id']
         r=sorted(data[slug])
@@ -119,7 +120,9 @@ def make():
         c['count']=len(r)+len(hits)
         c['asOf']=str(cutoff)
         points=[0]*60
-        counts=[0]*60
+        # Deaths in fighting for the last six calendar months, oldest first, or since the conflict began.
+        # UCDP dates many monthly totals to the 1st. A 30-day window can put one in the month before.
+        dead=[0]*min(6,month(cutoff)-month(start)+1)
         units=[0]*6
         strings={}
         def intern(s):
@@ -129,13 +132,13 @@ def make():
             date,x,y,reg,what,who,km,eid,sources,prec,end,_=event
             return [(day(date)-start).days,x,y,intern(reg),what,intern(who),km,eid,intern(sources),prec,max(0,(day(end)-day(date)).days) if end else 0]
         # These arrays feed the escalation baseline. They count fighting only.
-        for date,_,_,_,what,*_,amount in r:
-            ago=(cutoff-day(date)).days
+        for date,_,_,_,what,*_,best in r:
+            ago,back=(cutoff-day(date)).days,month(cutoff)-month(day(date))
+            if back<len(dead):dead[-1-back]+=best
             if 0<=ago<60:
                 points[59-ago]+=1
-                counts[59-ago]+=amount
                 if ago<30:units[what]+=1
-        c.update(trend=points,mentions=counts,types=units)
+        c.update(trend=points,deaths=dead,types=units)
         pack={'names':[],'rows':[packed(e) for e in r]}
         if hits:
             # Each attack ends with UCDP's type of violence. The list stays apart from the

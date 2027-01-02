@@ -6,7 +6,7 @@
     "source":"https://www.airandspaceforces.com/us-strikes-cuba-drone-site/",
     "keywords":["cuba","cuban","cubans","havana","la habana","habana","cubano","cubana","cubanos","cubanas","cuba attack","ataque a cuba","díaz-canel","diaz canel","куба","кубе","кубу","кубы","гаван","كوبا","هافانا"],
     "mode":"monitored", "emerging":true, "last":"2026-12-28", "firstRecord":"2026-12-28", "asOf":"2026-12-28",
-    "count":12, "trend":[], "mentions":[], "types":[],
+    "count":12, "trend":[], "deaths":[], "types":[],
     "subtitle":"Developing coverage of the US strikes reported in Havana on 28 December."
   }
 ]

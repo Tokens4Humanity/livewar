@@ -66,5 +66,5 @@ it('keeps GDELT events on the map but counts only the press report as fighting',
   expect(many.reading).toEqual(one.reading)
   const report=await makeCandidate(byId.get('somalia')!,press,{title:'Airstrike hits Mogadishu',url:'https://desk.example/strike',description:'',published:now},now)
   await storeCandidates(f.env,press,[report],now)
-  expect((await read()).reading!.kinetic).toBeGreaterThan(many.reading!.kinetic)
+  expect((await read()).reading!.kinetic).toBeGreaterThan(many.reading!.kinetic!)
 })
