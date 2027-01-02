@@ -180,6 +180,12 @@ A news record keeps its event type. The map uses a neutral pin for reports that 
 
 The first match wins, so a named weapon is drawn before the smoke it leaves. Datasets, archive packs and simulations are never reread: their labels are generic or their model is chosen by hand. The words are English, so a record whose title stays untranslated keeps the generic model. A humanitarian convoy is drawn without a red cross, red crescent or United Nations emblem, which are protected.
 
+### Regional reports and civil aviation
+
+When a headline explicitly reports an air, missile or drone strike on the main country in a monitored conflict but gives no city, [the regional symbol](../shared/regional.ts) links to the latest eligible report for six hours. On the [Iran map](https://livewar.org/iran-israel-usa-106), for example, the jet circles the country label. Its movement is an illustration. The report retains empty coordinates and contributes no flight path or extra impact. At city scale the regional symbol disappears. Within a shared map cell, a specific report from the last 24 hours can take priority over a generic report of fighting. Each marker retains the chosen report's time, source and status.
+
+The **Airspace** row shows the latest [reported national closure or reopening](../shared/airspace.ts) per country from the last 24 hours, with the publisher and UTC publication time. It relies on explicit headlines in English. A carrier cancellation or an empty flight tracker cannot establish a closure. The **Reports** tab also links to active [EASA conflict zone bulletins](https://www.easa.europa.eu/en/domains/air-operations/czibs). The [Worker](../worker/aviation.ts) checks these every five minutes and hides expired notices and snapshots older than 30 minutes. An advisory can predate the current news by months. Civil notices alone create no strike, alert email or escalation points.
+
 ## Territory and cartography
 
 [VIINA 2.0](https://github.com/zhukovyuri/VIINA) by Yuri Zhukov and Natalie Ayers (2023) provides dated estimates of territorial control in Ukraine. The independent [derived database](../public/territory/ukraine.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Cells are grouped, generalized and sampled by [the build script](../scripts/viina.py). Unobserved intervals hold the prior frame. Estimates imply no legal determination or recognition of a boundary.

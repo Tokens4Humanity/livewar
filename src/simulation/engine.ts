@@ -1,6 +1,7 @@
 import {DAY,eventNames,eventTypes,unitFor,type Conflict,type HistoryPack,type HistoryRow,type RegionalPack,type Snapshot,type WarEvent,type LonLat} from '../../shared/types'
 import {clamp,through} from '../../shared/time'
 import {violenceOf} from '../../shared/violence'
+import {modelOf} from '../../shared/models'
 import {mapsAt,decodeMaps,hasTerritory,type ControlPack} from '../../shared/territory'
 import {openingPhase} from './airOpening'
 import {archivePacing,jetRoute,overviewNext} from './playback'
@@ -145,6 +146,7 @@ function recentMarkers(c:Conflict,events:WarEvent[],time:number){
   }
   const count=c.mode==='monitored'?850:45
   const points=new Map<string,WarEvent>()
+  const stopAt=new Set<string>()
   const lookback=replayWindow(c)
   // In an active view the latest available observations stay visible, with their dates.
   const replay=c.mode==='archive'||store().replay
@@ -160,8 +162,20 @@ function recentMarkers(c:Conflict,events:WarEvent[],time:number){
     // Month/year-only cases are available in the event list, never as a particular day's map activity.
     if(!e.coordinates||e.calendarPrecision)continue
     const key=e.coordinates.join('/')+(c.mode==='archive'&&!c.views?e.id:'')
+    if(e.status==='disputed'||e.event_type==='ceasefire')stopAt.add(key)
     const match=points.get(key)
-    if(match){if(c.views)continue;match.weight=(match.weight||1)+1;continue}
+    if(match){
+      if(c.views)continue
+      const weight=(match.weight??1)+1
+      // Generic coverage in the same rounded cell shouldn't erase a recent,
+      // located report. Keep its own source, status, time and equipment together.
+      // Never revive it across a denial, a ceasefire or a day of inactivity.
+      if(c.mode==='monitored'&&time-e.timestamp<DAY&&match.event_type==='clash'&&
+        !stopAt.has(key)&&e.precision==='minute'&&(e.status==='reported'||e.status==='corroborated')&&
+        !!e.unit_type&&!modelOf(match)&&modelOf(e))points.set(key,{...e,weight})
+      else match.weight=weight
+      continue
+    }
     points.set(key,{...e,weight:1})
     if(c.mode==='archive'&&points.size>=7)break
   }

@@ -4,6 +4,8 @@ import {DAY,type Conflict,type NewsArticle,type Reading,type WarEvent,type LiveS
 import {claimTabs,conciseHeadline,sourceFigures,groupedReports,reportKey,commonHeadline,reportLabel} from '../../shared/briefing'
 import {mapsAt,nextMap} from '../../shared/territory'
 import {latestByDay} from '../../shared/daily'
+import {airspaceReports} from '../../shared/airspace'
+import {regionalSymbol} from '../../shared/regional'
 import {isAttack} from '../../shared/violence'
 import {atUTC,dateOf,editionAt,eventDate} from '../../shared/time'
 import {level,measure} from '../../worker/intelligence/escalation'
@@ -24,9 +26,9 @@ import {useNow} from '../app/clock'
 import {Claim,FeedFilters,inPeriod} from './Feed'
 import {isClaim,spanOf,statusNames,updatedAt,age} from '../../shared/insight'
 
-export function EventIcon({e,size=43}:{e:WarEvent;size?:number}){
+export function EventIcon({e,c,size=43}:{e:WarEvent;c:Conflict;size?:number}){
   if(isAttack(e))return <span className="event-icon attack"><Mark.attacks/></span>
-  const model=modelOf(e)
+  const model=regionalSymbol(c,e)?.model??modelOf(e)
   const Icon=e.event_type==='map_observation'?MapIcon:e.event_type==='statement'||!model&&qualifiedReport(e)?Newspaper:e.event_type==='territorial_capture'?Flag:e.event_type==='diplomatic_shift'||e.event_type==='ceasefire'?Handshake:e.event_type==='humanitarian'?Activity:Crosshair
   return <span className={'event-icon side-'+(e.side??'neutral')}>{model?<Mini kind={model} size={size} animate={false}/>:<Icon size={18}/>}</span>
 }
@@ -168,7 +170,7 @@ function EventRows({c,events,time,replay}:{c:Conflict;events:WarEvent[];time:num
     {!display.length&&!recent&&<p className="inner-note">No events recorded by this date.{events[0]&&<><br/><button className="link" onClick={()=>store().seek(events[0].timestamp)}>Go to {dateOf(events[0].timestamp)} <ArrowRight size={14}/></button></>}</p>}
     {display.map((e,i)=><button key={e.id} ref={archive&&i===n-1?current:null} className={'event-row '+(selected===e.id||archive&&i===n-1?'current ':'')+(archive&&i>=n?'future':'')}
       onClick={()=>{if(archive||c.mode==='simulation')store().seek(e.timestamp);store().showEvent(e)}}>
-      <EventIcon e={e}/>
+      <EventIcon e={e} c={c}/>
       <span className="event-text"><small>{eventDate(e)}</small><b>{conciseHeadline(e.title)}</b><span>{!replay&&isClaim(e)&&<em className={'status-mark'+(e.status==='disputed'?' challenge':'')}><Claim kind={e.status} size={9}/>{statusNames[e.status]}</em>}{!replay&&isClaim(e)&&' · '}{e.actor==='Attribution pending'?isAttack(e)?'Group not identified':e.source:isAttack(e)?'Attributed to '+e.actor:e.actor}</span></span>
       <ChevronRight size={14}/>
     </button>)}
@@ -224,6 +226,25 @@ function Report({a,related,events}:{a:NewsArticle;related:NewsArticle[];events:W
     </details>
   </article>
 }
+function Aviation({live,c,overview=false}:{live:LiveState;c:Conflict;overview?:boolean}){
+  const now=useNow()
+  const changes=airspaceReports(c,live.articles,now)
+  const advisories=live.aviation&&now-live.aviation.checked<1800000?live.aviation.notices.filter(n=>now<n.until+DAY):[]
+  const latest=changes[0]
+  if(!latest&&(overview||!advisories.length))return null
+  const label=latest?latest.country+' airspace':'Civil aviation'
+  return <details className="aviation">
+    <summary><b>{label}</b><span>{latest?latest.action+' reported':'EASA advisory'}</span><ChevronDown size={14}/></summary>
+    {changes.map(({country,action,article})=><div key={article.id}>
+      <External url={article.url}>{country} · {action.toLowerCase()} reported</External>
+      <small>{article.source} · {dateOf(editionAt(article),true)} · {atUTC(editionAt(article))} UTC</small>
+    </div>)}
+    {advisories.map(n=><div key={n.number+n.country}>
+      <External url={n.url}>EASA advisory · {n.title.replace(/^Airspace of /,'')}</External>
+      <small>{n.revised?'Revised ':'Issued '}{dateOf(n.revised??n.issued)} · Until {dateOf(n.until)}</small>
+    </div>)}
+  </details>
+}
 function Reports({live,c}:{live?:LiveState;c:Conflict}){
   const [filter,setFilter]=useState('All perspectives'),[limit,setLimit]=useState(24),[changed,setChanged]=useState(false)
   const host=useRef<HTMLDivElement>(null)
@@ -235,6 +256,7 @@ function Reports({live,c}:{live?:LiveState;c:Conflict}){
   return <div ref={host} className="reports">
     <div className="row-between"><h2>News reports</h2><button className="link" onClick={()=>store().set({section:'coverage'})}>Source coverage <ChevronRight size={13}/></button></div>
     <p>{c.mode==='simulation'?'Simulated reports':live?.lastCheck?'Checked '+dateOf(live.lastCheck,true)+' · '+atUTC(live.lastCheck)+' UTC':'Awaiting first check'}</p>
+    {live&&c.mode==='monitored'&&<Aviation c={c} live={live}/>}
     {articles.length>0&&<SearchSelect className="select-field" label="Report perspective" value={filter}
       search="Search perspectives" options={optionsOf(['All perspectives',...new Set(articles.map(a=>a.perspective))])}
       onChange={value=>{setFilter(value);setLimit(24);host.current?.closest('.detail-scroll')?.scrollTo(0,0)}}/>}
@@ -314,6 +336,7 @@ export function Details({c}:{c:Conflict}){
         {sim&&<SimulationChapter time={time} replay={replay}/>}
         {replay&&!sim&&<Chapter c={c} time={time}/>}
         {!replay&&(c.emerging&&!reading?.coverage?<p className="inner-note">Waiting for the first news assessment.</p>:live?.reading||reading?<Gauge r={live?.reading??reading} training={sim}/>:null)}
+        {c.mode==='monitored'&&!replay&&live&&<Aviation c={c} live={live} overview/>}
         {c.mode==='monitored'&&!replay&&everything.length>0&&<FeedFilters all={everything} time={time}/>}
         <EventRows c={c} events={events} time={time} replay={replay}/>
       </>:panel==='countries'?<Countries c={c}/>:panel==='reports'?<Reports c={c} live={live}/>:<Scenarios live={live}/>}

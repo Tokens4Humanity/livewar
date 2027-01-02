@@ -50,7 +50,8 @@ export const aliases=new Map(monitored.map(c=>[c.id,c.parties.map((p,i)=>[...new
 export function mentioned(c:Conflict,text:string){
   const n=padded(text)
   const words=aliases.get(c.id)??[]
-  return c.parties.filter((_,i)=>words[i]?.some(alias=>has(n,alias)))
+  return c.parties.filter((party,i)=>words[i]?.some(alias=>has(n,alias))||
+    party==='United States'&&/\bUS\b/.test(text))
 }
 export const keyTerms=new Map(monitored.map(c=>[c.id,c.keywords.map(fold)]))
 

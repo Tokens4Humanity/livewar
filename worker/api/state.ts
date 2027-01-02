@@ -1,4 +1,5 @@
 import {presentEnglish} from '../translation/display'
+import {currentAviation} from '../aviation'
 import {publisherName} from '../translation/language'
 import {editionAt} from '../../shared/time'
 import {feedSize,validChanges,type ChangeSet} from '../../shared/updates'
@@ -67,11 +68,12 @@ api.get('/conflicts/:id',async c=>{
     return json({seq:now,events:records.slice(-500),articles:articles.slice(0,144),lastCheck:tick,
       updated:records.at(-1)?.timestamp,reading,outlook:weightedOutlook(conflict,reading,records,articles,tick)??undefined} satisfies LiveState)
   }
-  const [events,articles,latest,score]=await env.DB.batch([
+  const [events,articles,latest,score,aviation]=await env.DB.batch([
     stmt(env,'SELECT details FROM events WHERE conflict_id=? AND occurred<=? ORDER BY occurred DESC,id DESC LIMIT 500',id,now),
     stmt(env,reportSelect+' WHERE conflict_id=? AND coalesce(observed_update,revised,published)>? ORDER BY coalesce(observed_update,revised,published) DESC,id DESC LIMIT ?',id,now-7*DAY,feedSize),
     stmt(env,'SELECT * FROM predictions WHERE conflict_id=? ORDER BY as_of DESC LIMIT 1',id),
-    stmt(env,'SELECT signals FROM readings WHERE conflict_id=?',id)
+    stmt(env,'SELECT signals FROM readings WHERE conflict_id=?',id),
+    env.DB.prepare("SELECT value FROM system_meta WHERE key='civil_aviation'")
   ])
   const p=latest.results[0] as PredictionRow|undefined
   const reading=(score.results[0] as {signals?:string}|undefined)?.signals
@@ -80,6 +82,7 @@ api.get('/conflicts/:id',async c=>{
     reading:reading?JSON.parse(reading):undefined,configured:!!env.OPENAI_API_KEY}
   if(p&&p.as_of+p.horizon*3600000>now)state.outlook=parseOutlook(p)
   if(conflict.mode==='monitored'){
+    state.aviation=currentAviation((aviation.results[0] as {value:string}|undefined)?.value,conflict.flags,now)
     state.sources=await getFeedStatuses(env,id)
     state.lastCheck=Math.max(0,...state.sources.map(s=>s.lastCheck??0))||undefined
     if(state.outlook){

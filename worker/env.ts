@@ -3,6 +3,7 @@ export type Job=
   | {kind:'poll';id:string;tick:number}
   | {kind:'translate'}
   | {kind:'countries'}
+  | {kind:'aviation'}
   | {kind:'rollup';tick:number}
   | {kind:'bundle';id:string}
   | {kind:'review';id:string}

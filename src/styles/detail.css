@@ -20,6 +20,15 @@
 .detail-tabs button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:1px;right:1px;height:2px;background:#a5c7fc;border-radius:4px}
 .detail-scroll{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:0 0 15px}
 .gauge,.chapter{margin:0 var(--pad);padding:19px 0;border-bottom:1px solid var(--line)}
+.aviation{margin:0 var(--pad);border-bottom:1px solid var(--line);font-size:12.5px}
+.reports .aviation{margin:0 0 12px;border-top:1px solid var(--line)}
+.aviation summary{cursor:pointer;min-height:42px;display:flex;align-items:center;gap:6px;list-style:none}
+.aviation summary::-webkit-details-marker{display:none}
+.aviation summary b{margin-right:auto;font-weight:560}
+.aviation summary span,.aviation summary svg{color:#bac9dc}
+.aviation[open] summary svg{transform:rotate(180deg)}
+.aviation>div{display:grid;gap:4px;padding-bottom:12px}
+.aviation small{color:var(--muted);font-size:11.5px}
 .gauge-header{width:100%;display:flex;justify-content:space-between;align-items:center}
 .gauge-header h2,.activity-head h2{font-size:15px}
 .gauge-header h2{display:flex;align-items:center;gap:5px}

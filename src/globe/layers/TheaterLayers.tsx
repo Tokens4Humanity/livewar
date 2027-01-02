@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import type {Map as MapGL} from 'maplibre-gl'
 import {MapLibreOverlay} from '@deck.gl/maplibre'
 import {AmbientLight,DirectionalLight,LightingEffect,type Layer,type PickingInfo} from '@deck.gl/core'
@@ -23,6 +23,8 @@ import {Mini} from '../../components/Shared'
 import {flightGlyphs,type Glyph} from './flight'
 import {styledUnit,unitShadow} from './unitStyle'
 import {modelOf} from '../../../shared/models'
+import {regionalSymbol,regionalAt} from '../../../shared/regional'
+import {countryLabel,regionGlyph} from './regional'
 import {havana,openingFrame,openingPhase} from '../../simulation/airOpening'
 import {clipFrame,type EventClip} from '../../simulation/eventReplay'
 import {isClaim} from '../../../shared/insight'
@@ -154,8 +156,9 @@ function controlLayer(frame:Snapshot){
     parameters:{depthWriteEnabled:false,depthCompare:'always'}})
 }
 function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:MapGL,replay:boolean,options:Toggles,
-               frames:Snapshot[],animated:boolean,annotate?:ReturnType<typeof archiveLabels>){
+               frames:Snapshot[],animated:boolean,annotate?:ReturnType<typeof archiveLabels>,region?:Glyph){
   const {pins:places,models}=selectDrawables(c,items,time,focus,map,replay)
+  if(region)models.push(region)
   const [attacks,pins]=[places.filter(isAttack),places.filter(p=>!isAttack(p))]
   annotate?.(frames[0],[
     ...models.map(g=>({xy:[g.pos[0],g.pos[1]] as LonLat,radius:options.units?g.size*(c.mode==='simulation'?1.15:1.35):6})),
@@ -204,7 +207,7 @@ function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:M
     const pulses=pins.slice(0,6).filter(p=>p.status!=='simulated'&&!nonCombat(p))
     layers.push(new ScatterplotLayer<WarEvent>({id:'event-ripples',data:pulses,getPosition:e=>e.coordinates!,radiusUnits:'pixels',getRadius:7+22*tick,stroked:true,filled:false,lineWidthUnits:'pixels',getLineWidth:1.5,getLineColor:[255,132,79,Math.round(222*(1-tick))],parameters:depth}))
   }
-  if(options.rings)layers.push(...attackLayers(attacks,[...pins,...models.map(g=>g.e)].map(e=>e.coordinates!),focus?.id))
+  if(options.rings&&attacks.length)layers.push(...attackLayers(attacks,[...pins,...models.map(g=>g.e)].flatMap(e=>e.coordinates?[e.coordinates]:[]),focus?.id))
   if(options.paths){
     const paths=models.filter(g=>g.path.length)
     const meters=40075016.68*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**map.getZoom())
@@ -230,7 +233,7 @@ function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:M
     layers.push(new ScatterplotLayer<Glyph>({id:'unit-feet',data:ground,getPosition:g=>[g.pos[0],g.pos[1]],getRadius:g=>clip?7:g.size*1.1,radiusUnits:'pixels',stroked:true,getLineWidth:1.45,lineWidthUnits:'pixels',
       getFillColor:g=>clip?[151,216,255,65]:color(g.e.side,55),
       getLineColor:g=>clip?[176,223,255,212]:color(g.e.side,218),parameters:depth}))
-    const targets=models.filter(g=>g.e.unit_type==='strike')
+    const targets=models.filter(g=>!g.visual&&g.e.unit_type==='strike')
     if(targets.length)layers.push(new ScatterplotLayer<Glyph>({id:'impact',data:targets,getPosition:g=>[g.pos[0],g.pos[1]],getRadius:12+tick*37,radiusUnits:'pixels',stroked:true,getLineWidth:2,lineWidthUnits:'pixels',getFillColor:[255,103,23,Math.round(59*(1-tick))],getLineColor:[255,146,82,Math.round(244*(1-tick))],parameters:depth}))
   }
   if(options.units){
@@ -264,6 +267,9 @@ function picked(info:PickingInfo|null):WarEvent|null{
 export default function TheaterLayers({map,c}:{map:MapGL;c:Conflict}){
   const events=useEvents(),ref=useRef(events)
   ref.current=events
+  const reports=useMemo(()=>c.mode==='monitored'?events.flatMap(e=>regionalSymbol(c,e)??[]):[],[events,c])
+  const regional=useRef(reports),button=useRef<HTMLButtonElement>(null)
+  regional.current=reports
   const [tip,setTip]=useState<{e:WarEvent;x:number;y:number}|null>(null)
   const [issue,setIssue]=useState(false)
   const annotations=useRef<HTMLDivElement>(null)
@@ -318,7 +324,12 @@ export default function TheaterLayers({map,c}:{map:MapGL;c:Conflict}){
     canvas.addEventListener('pointercancel',clear)
     canvas.addEventListener('pointerleave',clear)
 
-    let handle=0,last=0,dirty=true,stopped=false,flying=false
+    let handle=0,last=0,dirty=true,stopped=false,flying=false,orbitTime=0
+    let anchor:LonLat|undefined,shown:WarEvent|undefined
+    const badge=button.current
+    if(badge)countryLabel(map,c.flags[0]).then(point=>{anchor=point;dirty=true}).catch(()=>{})
+    const openReport=()=>{if(shown)store().showEvent(shown)}
+    badge?.addEventListener('click',openReport)
     const mark=()=>{dirty=true}
     const moving=()=>{dirty=true;if(lastId)clear()}
     const un=useStore.subscribe(mark)
@@ -331,10 +342,15 @@ export default function TheaterLayers({map,c}:{map:MapGL;c:Conflict}){
       const anim=!reduced()&&(!s.replay||s.playing||!!s.clip?.running)
       const opening=s.replay&&!s.clip&&openingPhase(c,s.time)
       if(!dirty&&!anim||now-last<(s.clip||opening||flying?16:isSmall()?65:42))return
+      if(anim)orbitTime+=Math.min(now-last,100)
       dirty=false;last=now
       const time=s.replay?s.time:Date.now(),frames=mapsAt(s.snapshots,time,s.view)
-      const {layers,units}=scene(c,ref.current,time,s.focus,map,s.replay,s.toggles,frames,anim,annotate)
-      flying=units.some(l=>l.id==='models-airforce')&&(s.playing||c.mode==='simulation'&&!s.replay)
+      const item=badge&&anchor&&s.toggles.units&&!s.clip?regionalAt(regional.current,time):undefined
+      const region=item&&anchor&&badge?regionGlyph(map,anchor,item,badge,isSmall(),orbitTime,s.focus?.id===item.event.id):undefined
+      shown=region?.e
+      if(badge&&badge.hidden===!!shown)badge.hidden=!shown
+      const {layers,units}=scene(c,ref.current,time,s.focus,map,s.replay,s.toggles,frames,anim,annotate,region)
+      flying=region?.visual==='airforce'||units.some(l=>l.id==='models-airforce')&&(s.playing||c.mode==='simulation'&&!s.replay)
       overlay.setProps({layers,_animate:anim})
       if(units.length&&!icons){
         icons=makeOverlay(1)
@@ -359,6 +375,7 @@ export default function TheaterLayers({map,c}:{map:MapGL;c:Conflict}){
     }
     handle=requestAnimationFrame(draw)
     return ()=>{
+      badge?.removeEventListener('click',openReport)
       canvas.removeEventListener('pointerdown',press)
       canvas.removeEventListener('pointerup',releasePick)
       canvas.removeEventListener('pointercancel',clear)
@@ -372,9 +389,11 @@ export default function TheaterLayers({map,c}:{map:MapGL;c:Conflict}){
     if(map.getLayer('replay-names'))map.setLayoutProperty('replay-names','visibility',toggles.labels?'visible':'none')
     if(map.getLayer('period-borders'))map.setLayoutProperty('period-borders','visibility',toggles.borders?'visible':'none')
   },[map,toggles.labels,toggles.borders])
+  const tipModel=tip&&(regionalSymbol(c,tip.e)?.model??modelOf(tip.e))
   return <>
+    {c.mode==='monitored'&&<button ref={button} className="region-report" hidden/>}
     {(c.mode==='archive'||c.mode==='simulation')&&<div className={'historical-labels'+(c.mode==='simulation'?' simulation':'')} ref={annotations}/>}
-    {tip&&!isSmall()&&<div className="unit-tip glass" style={{left:clamp(tip.x+12,12,innerWidth-246),top:clamp(tip.y-73,12,innerHeight-107)}}>{modelOf(tip.e)&&<Mini kind={modelOf(tip.e)!} size={36}/>}<div><b>{tip.e.title}</b><small>{tip.e.actor} · {dateOf(tip.e.timestamp,c.mode!=='archive')} {tip.e.precision==='minute'&&atUTC(tip.e.timestamp)}</small></div></div>}
+    {tip&&!isSmall()&&<div className="unit-tip glass" style={{left:clamp(tip.x+12,12,innerWidth-246),top:clamp(tip.y-73,12,innerHeight-107)}}>{tipModel&&<Mini kind={tipModel} size={36}/>}<div><b>{tip.e.title}</b><small>{tip.e.actor} · {dateOf(tip.e.timestamp,c.mode!=='archive')} {tip.e.precision==='minute'&&atUTC(tip.e.timestamp)}</small></div></div>}
     {issue&&<div className="map-warning">One or more 3D layers could not be drawn.</div>}
   </>
 }

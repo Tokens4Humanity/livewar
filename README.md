@@ -1,6 +1,6 @@
 # LiveWar
 
-[**Explore livewar.org**](https://livewar.org/) · [Cuba](https://livewar.org/usa-cuba-101) · [Replay the Havana approach](https://livewar.org/usa-cuba-101?event=cuba-onset) · [Ukraine](https://livewar.org/russia-ukraine-102) · [Colombia](https://livewar.org/colombia-122?t=569801040000) · [Venezuela replay](https://livewar.org/usa-venezuela-201) · [Archive](https://livewar.org/archive) · [Simulation](https://livewar.org/orion-strait-simulation)
+[**Explore livewar.org**](https://livewar.org/) · [Iran](https://livewar.org/iran-israel-usa-106) · [Cuba](https://livewar.org/usa-cuba-101) · [Replay the Havana approach](https://livewar.org/usa-cuba-101?event=cuba-onset) · [Ukraine](https://livewar.org/russia-ukraine-102) · [Colombia](https://livewar.org/colombia-122?t=569801040000) · [Venezuela replay](https://livewar.org/usa-venezuela-201) · [Archive](https://livewar.org/archive) · [Simulation](https://livewar.org/orion-strait-simulation)
 
 [![LiveWar showing the global conflict map, escalation readings, and the developing Cuba episode](docs/livewar.png)](https://livewar.org/)
 

@@ -64,6 +64,7 @@ export interface Reading {
   score:number; velocity:number|null; kinetic:number; rhetoric:number|null; asOf:number; coverage:number
 }
 export interface LiveState {
+  aviation?:import('./airspace').AviationSnapshot
   articles:NewsArticle[]; events:WarEvent[]; outlook?:Outlook; reading?:Reading; lastCheck?:number
   sources?:SourceStatus[]; seq:number; updated?:number; configured?:boolean
 }

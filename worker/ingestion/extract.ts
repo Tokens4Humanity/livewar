@@ -1,3 +1,4 @@
+import {airspaceChange} from '../../shared/airspace'
 import {sourceLanguage} from '../translation/language'
 import type {Source} from './sources'
 import type {Entry} from './feed'
@@ -21,7 +22,7 @@ const categories:[EventType,RegExp][]=[
  ['artillery',/\b(shelling|shelled|mortars?|artillery|rocket fire|tirs d artillerie|artilleria|bombardements?)\b|обстр[іе]л|قصف مدفعي/],
  ['naval_patrol',/\b(warships?|destroyer|naval patrol|naval blockade|navy patrol|navires? de guerre|buques? de guerra)\b/],
  ['troop_movement',/\b(redeployed|troops? (?:advance[ds]?|withdraw\w*|move[ds]?|retreat\w*)|ground offensive|retreats?|retreated|troop movements?|ground incursion|forces (?:advance[ds]?|move[ds]?|withdraw\w*)|troops? withdrew|forces withdrew|withdrawal of troops|avance militaire|retrait des troupes|avance militar|retirada militar)\b/],
- ['clash',/\b(clashes?|clashed|firefight|gunfire|assault|ambush(?:ed)?|fighting|battle|combat|gunmen|armed attack|attacked|attack kills|attacks?|strikes? on|bombing|agresion militar|ataques?|atacan|ataca|angriff\w*|explosion\w*|ataque militar|military strikes?|air defense|affrontements?|combats?|ataques? armados?|enfrentamientos?|tiroteos?|emboscadas?|violencia armada|attentats?|attaque|attaques)\b|столкновен|наступлен|боевые действия|бойові дії|اشتباك|هجوم/],
+ ['clash',/\b(clashes?|clashed|firefight|gunfire|assault|ambush(?:ed)?|fighting|battle|combat|gunmen|armed attack|attacked|attack kills|attacks?|strikes? on|launch(?:es|ed)? (?:major |new |fresh |joint )*strikes against|bombing|agresion militar|ataques?|atacan|ataca|angriff\w*|explosion\w*|ataque militar|military strikes?|air defense|affrontements?|combats?|ataques? armados?|enfrentamientos?|tiroteos?|emboscadas?|violencia armada|attentats?|attaque|attaques)\b|столкновен|наступлен|боевые действия|бойові дії|اشتباك|هجوم/],
  ['humanitarian',/\b(evacuat\w+|humanitarian|displaced|refugees|refugies|humanitaire|desplazados|ayuda humanitaria|refugiados)\b|نازح/]
 ]
 const conflictTerms=/\b(army|armed|arms|attacco|attacchi|militare|bombardamenti|gobierno revolucionario|bombarde\w*|combate\w*|conflicto|agresion|ataques?|reacciona\w*|condena\w*|de guerra|misiles?|geopolitic\w*|intervencion|ataques?|ataque\w*|militar\w*|militarisch\w*|luftangriff\w*|angriff\w*|冲突|空袭|襲撃|爆撃|terrorist|terrorism|military|weapons?|insurgents?|troops|rebels|militants?|militias?|junta|soldiers?|war|missiles?|bombs?|explosions?|raid|attacks?|strikes?|cartels?|gangs?|security forces|hostages?|kidnapped|killed|hostilities|sanctions|invasion|peacekeeping|militaires?|armee|terroristes?|forces armees|conflit|guerre|djihadistes?|rebel\w*|tues?|crimen organizado|carteles?|ejercito|armados?|militar\w*|muertos?|asesinato|guerra|bandas|guerrilla|terrorismo)\b|войн|війна|військ|военн|армии|حرب|جيش|جنگ/
@@ -43,6 +44,18 @@ export function relate(source:Source,entry:Entry){
   const text=padded(entry.title+' '+entry.description.slice(0,320))
   const title=padded(entry.title)
   if(notConflict.test(title))return []
+  const airspace=airspaceChange(entry.title)
+  if(airspace){
+    // A standalone closure notice is context, even without combat keywords.
+    // Avoid attaching national news to an unrelated local insurgency.
+    const theaters=source.scope.map(id=>byId.get(id)).filter((c):c is Conflict=>!!c&&c.mode==='monitored'&&
+      c.flags.includes(airspace.code)&&!['iran','balochistan','kashmir','afghanistan-pakistan'].includes(c.id))
+    const specific=theaters.filter(c=>keyTerms.get(c.id)?.some(k=>has(title,k)))
+    if(specific.length)return specific
+    // A reopening may name only the other side. Carry the civil notice
+    // across the relevant regional feeds, without adding incidents.
+    if(theaters.length&&airspace.code!=='us')return theaters
+  }
   const incident=typeOf(text)
   if(!incident&&!conflictTerms.test(text)&&!mentionsTies(title)&&!deniesContact(title)&&!assessesStrike(title))return []
   // Statements about another country belong to the episode being discussed.
@@ -62,7 +75,7 @@ export function relate(source:Source,entry:Entry){
     const count=terms.filter(t=>has(body,t)).length,headline=terms.filter(t=>has(h,t)).length
     const local=source.scope.length===1
     const specific=mentioned(c,entry.title).filter(p=>!['United States','Iran','Israel','Russia','Pakistan','India','Government forces','Armed groups','Federal forces'].includes(p))
-    if(id==='iran-war'&&!(has(body,'israel')||/\b(irgc|tehran|pentagon|nuclear|us forces|iranian military|iranian authorities|american|united states|persian gulf)\b|إيران|ایران/.test(body)))continue
+    if(id==='iran-war'&&!(has(body,'israel')||/\bU\.?S\.?\s+(?:military |forces |air|str|attack|launch)/.test(entry.title)||/\b(irgc|tehran|pentagon|nuclear|us forces|iranian military|iranian authorities|american|united states|persian gulf)\b|إيران|ایران/.test(body)))continue
     if(['afghanistan','pakistan','afghanistan-pakistan'].includes(id)){
       const frontier=/\b(pakistan|pakistani|islamabad)\b/.test(body)&&/\b(afghanistan|afghan|kabul|taliban)\b/.test(body)&&/\b(airstrikes?|air strikes?|border|torkham|durand line|incursion|peace talks|cross border)\b/.test(body)
       if(frontier&&id!=='afghanistan-pakistan')continue
@@ -147,7 +160,7 @@ export async function makeCandidate(c:Conflict,s:Source,entry:Entry,now:number):
   const hash=await fingerprint(fold(title).replace(/\s+/g,''))
   const candidate:Candidate={c,entry,article,fingerprint:hash,source:s,stance:'context'}
   const cleanTitle=fold(title)
-  if(otherEpisode(c.id,title)||conditional(cleanTitle)||title.includes('?'))return candidate
+  if(otherEpisode(c.id,title)||airspaceChange(title)||conditional(cleanTitle)||title.includes('?'))return candidate
   if(mentionsTies(cleanTitle)){
     const shift=relationship(c,title)
     if(shift&&at>=Date.parse(c.start)&&s.kind==='rss'){

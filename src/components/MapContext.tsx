@@ -7,6 +7,7 @@ import {useNow} from '../app/clock'
 import {store,useStore} from '../app/store'
 import {mapsAt} from '../../shared/territory'
 import {isAttack} from '../../shared/violence'
+import {regionalSymbol} from '../../shared/regional'
 import {External} from './Shared'
 import {EventIcon} from './Details'
 import {ArchiveContext} from './ArchiveContext'
@@ -93,7 +94,7 @@ function Evidence({e}:{e:WarEvent}){
     </div>
   </div>
 }
-function Facts({e,compare,replay}:{e:WarEvent;compare:boolean;replay:boolean}){
+function Facts({c,e,compare,replay}:{c:Conflict;e:WarEvent;compare:boolean;replay:boolean}){
   const claim=compare?havanaClaims[e.id]:undefined
   const facts:Fact[]=[]
   if(claim){
@@ -102,13 +103,18 @@ function Facts({e,compare,replay}:{e:WarEvent;compare:boolean;replay:boolean}){
     if(e.id==='cuba-onset')facts.push({name:'Status',value:names[e.status],kind:e.status==='corroborated'?'corroborated':undefined})
   }else{
     facts.push(...reportedFigures(e))
+    const regional=regionalSymbol(c,e)
+    if(regional){
+      facts.push({name:'Area',value:regional.country+' · city unspecified'})
+      facts.push({name:'Map symbol',value:regional.model==='airforce'?'Illustrative jet':'Regional report'})
+    }
     if(e.place&&!e.title.includes(e.place))facts.push({name:'Area',value:e.place})
     if(isAttack(e))facts.push({name:'Attributed to',value:e.actor==='Attribution pending'?'Group not identified':e.actor},{name:'UCDP type',value:'One-sided violence'})
     else if(e.relations)facts.push({name:'Diplomatic ties',value:{sever:'Break',suspend:'Suspension',restore:'Restoration'}[e.relations.action]},{name:'Parties',value:e.actor+' · '+e.relations.partner})
     else if(e.actor&&e.actor!=='Attribution pending')facts.push({name:e.event_type==='statement'&&!openingEvent(e)?'Speaker':e.timeBasis==='publication'||e.timeBasis==='observation'?'Mentioned':'Party',value:e.actor})
     if(e.unit_type&&e.unit_type!=='strike'&&e.status==='simulated')facts.push({name:'Unit',value:descriptions[e.unit_type]})
     // The card describes one record. The others at this place can have other attackers.
-    if(e.weight&&e.weight>1)facts.push(isAttack(e)?{name:'Other attacks here',value:e.weight-1+' within 30 days'}:{name:'Events',value:e.weight.toLocaleString('en-US')})
+    if(e.weight&&e.weight>1)facts.push(isAttack(e)?{name:'Other attacks here',value:e.weight-1+' within 30 days'}:{name:'Records in area',value:e.weight.toLocaleString('en-US')})
     facts.push({name:e.assessment&&replay?'Status now':'Status',value:e.id.startsWith('cnmh-')?'CNMH record':e.id.startsWith('milestone-')?'Historical milestone':names[e.status],kind:e.status==='disputed'||e.status==='corroborated'?e.status:undefined})
   }
   return <>
@@ -136,12 +142,12 @@ function Focus({e,c}:{e:WarEvent;c:Conflict}){
   },[])
   const title=compare?'Cuba and the US':conciseHeadline(e.title)
   return <section ref={card} className={'event-focus glass'+(compare?' compare':'')+(isTrack?' sim-unit':'')} role="region" aria-label="Event details">
-    <div className="focus-row"><EventIcon e={e}/><div>
+    <div className="focus-row"><EventIcon e={e} c={c}/><div>
       <h2>{title}</h2><span className="time-stamp">{isTrack?'Simulated unit':eventDate(e)}</span></div>
       <button className="plain-btn" aria-label="Close event" onClick={()=>store().set({focus:null})}><X size={17}/></button>
     </div>
     {compare&&<Compare e={e}/>}
-    <Facts e={e} compare={compare} replay={replay}/>
+    <Facts c={c} e={e} compare={compare} replay={replay}/>
     <div className="focus-actions">
       <details><summary><ChevronDown size={14}/>{e.source_urls.length?'Sources':'Details'}{(e.assessment?.publishers??0)>1?' · '+e.assessment?.publishers+' outlets':''}</summary>
         <Evidence e={e}/>

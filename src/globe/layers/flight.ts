@@ -5,7 +5,7 @@ import {havana,openingFrame} from '../../simulation/airOpening'
 type P=[number,number,number]
 export type Glyph={
   e:WarEvent;pos:P;angle:number;progress:number;path:P[];timestamps:number[];size:number;air:boolean;chosen:boolean
-  visual?:'fighter'|'glide';bank?:number;pitch?:number
+  visual?:'fighter'|'glide'|'airforce'|'drone'|'missile';bank?:number;pitch?:number
 }
 
 // Illustrative staging relative to Havana. These are display offsets for the

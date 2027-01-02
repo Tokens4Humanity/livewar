@@ -1,3 +1,4 @@
+import {airspaceChange} from '../../shared/airspace'
 import type {Source} from './sources'
 import {mentionsTies} from './relations'
 import {fold} from './actors'
@@ -120,7 +121,7 @@ export async function storeCandidates(env:Env,source:Source,rows:Candidate[],now
         const observedUpdate=old.fingerprint!==row.fingerprint?now:old.observedUpdate
         if(observedUpdate&&!row.entry.observedUpdate)fresh[i]=await makeCandidate(row.c,source,{...row.entry,observedUpdate},now)
       }
-      const aiRows=fresh.filter(r=>!mentionsTies(fold(r.entry.title))&&(!prior.has(r.article.id)||prior.get(r.article.id)!.fingerprint!==r.fingerprint))
+      const aiRows=fresh.filter(r=>!airspaceChange(r.entry.title)&&!mentionsTies(fold(r.entry.title))&&(!prior.has(r.article.id)||prior.get(r.article.id)!.fingerprint!==r.fingerprint))
       note=await augment(env,aiRows)||note
     }
     const stamp=new Date(now).toISOString()
