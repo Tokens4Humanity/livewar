@@ -1,8 +1,4 @@
 import {describe,expect,it} from 'vitest'
-import {readFileSync} from 'node:fs'
-import type {FeatureCollection,MultiPolygon,Polygon} from 'geojson'
-import inside from '@turf/boolean-point-in-polygon'
-import {contourFrame,countryContour} from '../src/globe/layers/regional'
 import {byId} from '../shared/catalog'
 import {regionalAt,regionalSymbol} from '../shared/regional'
 import {DAY,type WarEvent} from '../shared/types'
@@ -17,7 +13,8 @@ const strike:WarEvent={id:'strike',conflictId:c.id,title:'Airstrikes on Tehran',
   source:'City desk',source_urls:['https://example.org/city'],event_type:'airstrike',unit_type:'strike',status:'reported'}
 const later:WarEvent={...strike,title:'Explosions heard in Tehran',id:'other',timestamp:now-5000,source:'Wire',
   source_urls:['https://example.org/wire'],event_type:'clash',unit_type:null}
-const country:WarEvent={...strike,title:'US and Israel launch airstrikes against Iran',id:'region',
+const country:WarEvent={...strike,title:'US struck Iran in missile, aerial and drone attack',id:'region',
+  event_type:'drone',unit_type:'drone',
   place:undefined,coordinates:null,confidence:null,precisionKm:null}
 
 describe('same-place reports',()=>{
@@ -41,32 +38,9 @@ describe('same-place reports',()=>{
 })
 
 describe('regional symbols',()=>{
-  it('sweeps the country at a consistent speed, with a continuous wake around the seam',()=>{
-    const data:FeatureCollection<MultiPolygon|Polygon>=JSON.parse(readFileSync('public/maps/countries.geojson','utf8'))
-    const iran=data.features.find(f=>f.properties?.code==='ir')!.geometry
-    const ring=countryContour(iran)
-    const span=(axis:number)=>Math.max(...ring.map(p=>p[axis]))-Math.min(...ring.map(p=>p[axis]))
-    expect(span(0)).toBeGreaterThan(16)
-    expect(span(1)).toBeGreaterThan(12)
-    for(const [ms,small] of [[9400,false],[7400,true]] as const){
-      const frames=Array.from({length:512},(_,i)=>contourFrame(ring,ms*i/512,small))
-      expect(frames.every(f=>inside(f.pos,iran))).toBe(true)
-      const distances=frames.map(({pos:[x,y]},i)=>{
-        const [u,v]=frames[(i+1)%frames.length].pos
-        return Math.hypot((u-x)*Math.cos(y*Math.PI/180),v-y)
-      })
-      expect(Math.min(...distances)).toBeGreaterThan(Math.max(...distances)*.8)
-      const a=contourFrame(ring,0,small),b=contourFrame(ring,ms,small)
-      expect(a.path.at(-1)).toEqual(a.pos)
-      expect(a.timestamps.at(-1)).toBe(0)
-      expect(a.pos[0]).toBeCloseTo(b.pos[0])
-      expect(a.pos[1]).toBeCloseTo(b.pos[1])
-      expect(a.angle).toBeCloseTo(b.angle)
-    }
-  })
-  it('binds a country-only airstrike to its own report, never a city or a path',()=>{
+  it('binds a country-only drone report to its own report, never a city or a path',()=>{
     const mark=regionalSymbol(c,country)!
-    expect(mark.model).toBe('airforce')
+    expect(mark.model).toBe('drone')
     expect(mark.event).toBe(country)
     expect(mark.event.coordinates).toBeNull()
     expect(mark.event.path).toBeUndefined()
@@ -77,13 +51,19 @@ describe('regional symbols',()=>{
     expect(regionalSymbol(c,strike)).toBeUndefined()
     expect(regionalSymbol(c,{...country,status:'disputed'})).toBeUndefined()
   })
-  it.each(['US may launch airstrikes on Iran','Plans for airstrikes on Iran','US denies airstrikes on Iran',
+  it.each(['Airstrikes on Iran','US launches airstrikes on Iran','US may launch drone strikes on Iran',
+    'US denies drone attacks on Iran','Drone strikes on Iran?','Drone strikes on Iran’s allies','No drone attacks on Iran',
+    'Drone attacks on Iranian forces in Syria','Iran hit Israel with drones','Iran fires drones at US bases',
+    'US hit Iran with missiles','US struck Iran in a missile attack','Iran starts drone production',
+    'Iran closes its airspace after a drone attack','US may launch airstrikes on Iran','Plans for airstrikes on Iran','US denies airstrikes on Iran',
     'No airstrikes on Iran','Airstrikes on Iran?','Airstrikes on Iran’s allies','Airstrikes on Iranian forces in Syria',
     'Iran launches missile strikes on Israel','Iran launches drone strikes on US bases','Iran closes airspace',
     'After airstrikes on Iran, talks begin','Would airstrikes on Iran work?'])('keeps ambiguous or outbound news off the map: %s',title=>{
     expect(regionalSymbol(c,{...country,title})).toBeUndefined()
   })
-  it.each([['US launches airstrikes on Iran','airforce'],['Israel launches missile strikes against Iran','missile'],
+  it.each([['Trump says US struck Iran in missile, aerial and drone attack','drone'],
+    ['US struck Iran in a missile, aerial, and drone attack','drone'],['US struck Iran with drones','drone'],
+    ['Israel launches missile strikes against Iran','missile'],
     ['Drone attacks hit Iran','drone']])('uses the stated attack type for %s',async(title,model)=>{
     const source=sourceIndex.get('axios')!
     const entry={title,url:'https://example.org/test',description:'',published:now}

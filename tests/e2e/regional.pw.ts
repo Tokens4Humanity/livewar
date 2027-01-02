@@ -14,7 +14,8 @@ function feed(reopening:boolean){
     source:'City desk',source_urls:['https://example.org/city'],event_type:'airstrike',unit_type:'strike',status:'reported'}
   const general={...strike,title:'Explosions heard in Tehran',id:'other',timestamp:now-20000,source:'Wire',
     source_urls:['https://example.org/wire'],event_type:'clash',unit_type:null}
-  const country={...strike,title:'US and Israel launch airstrikes against Iran',id:'region',source:'National desk',
+  const country={...strike,title:'US struck Iran in missile, aerial and drone attack',id:'region',source:'National desk',
+    event_type:'drone',unit_type:'drone',
     timestamp:now-5000,source_urls:['https://example.org/region'],place:undefined,coordinates:null,confidence:null,precisionKm:null}
   const closure={id:'notice',conflictId,published:now-60000,fetched:now-55000,title:'Iran closes its airspace',
     source:'Aviation desk',perspective:'International',role:'press',url:'https://example.org/closed'}
@@ -27,12 +28,19 @@ function feed(reopening:boolean){
 
 test('regional symbol links to its own evidence alongside a city strike and airspace news',async({page})=>{
   await page.route('**/api/conflicts/iran-war',r=>r.fulfill({json:feed(false)}))
+  await page.setViewportSize({width:1440,height:910})
+  const model=page.waitForResponse('**/models/drone.glb')
   await page.goto(route,{waitUntil:'domcontentloaded'})
-  const badge=page.getByRole('button',{name:'Iran · Regional report',exact:true})
+  await model
+  const map=page.locator('.map')
+  await expect(map).toHaveAttribute('data-regional','drone')
+  await expect(page.locator('.region-report')).toHaveCount(0)
   const card=page.locator('.event-focus')
   await expect(page.locator('.map')).toHaveAttribute('data-strike','true')
-  await badge.click()
-  await expect(card).toContainText('Illustrative jet')
+  await expect(async()=>{
+    await page.mouse.click(940,437)
+    await expect(card).toContainText('drone attack',{timeout:600})
+  }).toPass({timeout:8000})
   await expect(card).toContainText('city unspecified')
   await card.locator('.focus-actions summary').click()
   await expect(card.locator('a[href="https://example.org/region"]')).toBeVisible()
@@ -43,9 +51,9 @@ test('regional symbol links to its own evidence alongside a city strike and airs
   await page.getByRole('button',{name:'Map layers',exact:true}).click()
   const units=page.getByRole('switch',{name:'3D units'})
   await units.click()
-  await expect(badge).toBeHidden()
+  await expect(map).toHaveAttribute('data-regional','')
   await units.click()
-  await expect(badge).toBeVisible()
+  await expect(map).toHaveAttribute('data-regional','drone')
   await expect(page.locator('.map-warning,.gpu-error')).toHaveCount(0)
 })
 
@@ -53,9 +61,15 @@ test.describe('phone',()=>{
   test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   test('a regional report has no impact ring and the latest airspace change wins',async({page})=>{
     await page.route('**/api/conflicts/iran-war',r=>r.fulfill({json:feed(true)}))
+    const model=page.waitForResponse('**/models/drone.glb')
     await page.goto(route,{waitUntil:'domcontentloaded'})
-    const badge=page.getByRole('button',{name:'Iran · Regional report',exact:true})
-    await badge.tap()
+    await model
+    await expect(page.locator('.map')).toHaveAttribute('data-regional','drone')
+    await expect(page.locator('.region-report')).toHaveCount(0)
+    await expect(async()=>{
+      await page.touchscreen.tap(196,237)
+      await expect(page.locator('.event-focus')).toContainText('drone attack',{timeout:600})
+    }).toPass({timeout:8000})
     await expect(page.locator('.event-focus')).toContainText('city unspecified')
     await expect(page.locator('.map')).toHaveAttribute('data-strike','false')
     await page.getByRole('button',{name:'Close event',exact:true}).tap()
@@ -65,4 +79,18 @@ test.describe('phone',()=>{
     await expect(page.locator('.aviation a[href="https://example.org/open"]')).toBeVisible()
     await expect(page.locator('.aviation a[href="https://example.org/closed"]')).toHaveCount(0)
   })
+})
+
+test('an airstrike without a reported drone adds no aircraft, route or pill',async({page})=>{
+  const data=feed(true)
+  Object.assign(data.events[0],{title:'US and Israel launch airstrikes on Iran',event_type:'airstrike',unit_type:'strike'})
+  await page.route('**/api/conflicts/iran-war',r=>r.fulfill({json:data}))
+  const models:string[]=[]
+  page.on('request',req=>{if(/models\/(airforce|drone)\.glb/.test(req.url()))models.push(req.url())})
+  await page.goto(route,{waitUntil:'domcontentloaded'})
+  await expect(page.locator('.event-row').first()).toContainText('airstrikes on Iran')
+  await expect(page.locator('.map')).toHaveAttribute('data-idle','yes')
+  await expect(page.locator('.map')).toHaveAttribute('data-regional','')
+  await expect(page.locator('.region-report')).toHaveCount(0)
+  expect(models).toEqual([])
 })

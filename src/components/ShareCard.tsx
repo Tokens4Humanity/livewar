@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Copy,Download,Link2,Check} from 'lucide-react'
-import {land} from '../globe/countryShapes'
+import type {FeatureCollection,MultiPolygon,Polygon} from 'geojson'
 import type {Conflict,WarEvent} from '../../shared/types'
 import {conciseHeadline} from '../../shared/briefing'
 import {route,site} from '../../shared/routes'
@@ -11,6 +11,14 @@ import {Dialog} from './Dialog'
 import {openingEvent} from '../simulation/airOpening'
 
 const W=1200,H=630
+let countries:Promise<FeatureCollection<Polygon|MultiPolygon>>|null=null
+// The map already downloaded this file, so the card reads it from the cache.
+const land=()=>countries??=fetch('/maps/countries.geojson',{signal:AbortSignal.timeout(12000)}).then(async r=>{
+  if(!r.ok)throw Error('Map unavailable')
+  const data:FeatureCollection<Polygon|MultiPolygon>=await r.json()
+  if(!data.features?.length)throw Error('Map empty')
+  return data
+}).catch(error=>{countries=null;throw error})
 export function eventLink(c:Conflict,e:WarEvent){
   const params=new URLSearchParams({event:e.id})
   if(!openingEvent(e)&&(c.mode==='archive'||e.status==='dataset'||e.status==='candidate'||e.status==='reconstruction')){

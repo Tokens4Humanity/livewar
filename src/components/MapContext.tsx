@@ -104,14 +104,11 @@ function Facts({c,e,compare,replay}:{c:Conflict;e:WarEvent;compare:boolean;repla
   }else{
     facts.push(...reportedFigures(e))
     const regional=regionalSymbol(c,e)
-    if(regional){
-      facts.push({name:'Area',value:regional.country+' · city unspecified'})
-      facts.push({name:'Map symbol',value:regional.model==='airforce'?'Illustrative jet':'Regional report'})
-    }
+    if(regional)facts.push({name:'Area',value:regional.country+' · city unspecified'})
     if(e.place&&!e.title.includes(e.place))facts.push({name:'Area',value:e.place})
     if(isAttack(e))facts.push({name:'Attributed to',value:e.actor==='Attribution pending'?'Group not identified':e.actor},{name:'UCDP type',value:'One-sided violence'})
     else if(e.relations)facts.push({name:'Diplomatic ties',value:{sever:'Break',suspend:'Suspension',restore:'Restoration'}[e.relations.action]},{name:'Parties',value:e.actor+' · '+e.relations.partner})
-    else if(e.actor&&e.actor!=='Attribution pending')facts.push({name:e.event_type==='statement'&&!openingEvent(e)?'Speaker':e.timeBasis==='publication'||e.timeBasis==='observation'?'Mentioned':'Party',value:e.actor})
+    else if(e.actor&&e.actor!=='Attribution pending'&&e.actor!==regional?.country)facts.push({name:e.event_type==='statement'&&!openingEvent(e)?'Speaker':e.timeBasis==='publication'||e.timeBasis==='observation'?'Mentioned':'Party',value:e.actor})
     if(e.unit_type&&e.unit_type!=='strike'&&e.status==='simulated')facts.push({name:'Unit',value:descriptions[e.unit_type]})
     // The card describes one record. The others at this place can have other attackers.
     if(e.weight&&e.weight>1)facts.push(isAttack(e)?{name:'Other attacks here',value:e.weight-1+' within 30 days'}:{name:'Records in area',value:e.weight.toLocaleString('en-US')})
