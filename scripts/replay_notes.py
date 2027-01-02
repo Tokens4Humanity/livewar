@@ -405,3 +405,13 @@ pair('bosnia', 'west', 'jajce', 'Jajce', '1995-09-07', '1995-10-20', (16.71, 43.
      probe='Jajce', towns='Mrkonjić Grad|Šipovo|Donji Vakuf|Bugojno|Ključ', rivers='Vrbas',
      source=('Library of Congress · Map 51', 'https://www.loc.gov/resource/g6841sm.gct00210/?sp=50&st=image'),
      detail='The Croatian Army and the Croatian Defence Council (HVO) advanced in this sector. The later line records the position after the ceasefire.')
+
+area('spain', 'all', 'spain',
+     ('1937-03-31', 'Bilbao', 'Basque port'),
+     ('1937-10-31', 'Gijón', 'Northern port'))
+spain_sheet = ('Spain: A Country Study · Figure 4', 'https://archive.org/details/spaincountrystud00sols_0/page/n79')
+pair('spain', 'all', 'north', 'The north', '1937-03-31', '1937-10-31', (-7.2, 41.9, -1.6, 44.0),
+     ('The Republic holds a strip along the northern coast', 'The whole northern coast is under Nationalist control'),
+     sides=['Republic', 'Nationalists'], change=(1, 'Nationalist advance'), area=True,
+     towns='Santander|Bilbao|Oviedo|Burgos|San Sebastián', source=spain_sheet,
+     detail='The maps are dated March 1937 and October 1937. The stripes show the change between them, with no dates for the steps in between. Oviedo was already in Nationalist hands in March, at the end of a narrow corridor.')

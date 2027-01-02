@@ -5,6 +5,7 @@ import {vietnam} from './vietnam'
 import {korea} from './korea'
 import {angola} from './angola'
 import {bosnia} from './bosnia'
+import {spain} from './spain'
 import {venezuela} from './venezuela'
 import type {Conflict,WarEvent,EventType,Unit,LonLat} from '../../shared/types'
 const uk='https://www.nam.ac.uk/explore/british-army-and-falklands-war'
@@ -60,7 +61,7 @@ const campaigns:Record<string,Stage[]>={
     ['1991-02-28T05:00','Coalition suspends offensive operations','Kuwait','ceasefire',null,2,[[47.99,29.38]],[us,kuwait]]
   ]
 }
-const longWars:Record<string,Entry[]>={ww1:firstWar,ww2:secondWar,vietnam,korea,angola,bosnia}
+const longWars:Record<string,Entry[]>={ww1:firstWar,ww2:secondWar,vietnam,korea,angola,bosnia,spain}
 export function campaign(c:Conflict):WarEvent[]{
   if(longWars[c.id])return assemble(c,longWars[c.id])
   if(c.id==='venezuela')return venezuela

@@ -83,7 +83,9 @@ describe('Historical map comparisons',()=>{
     ['ww2','paris','Beauvais','Paris'],
     ['ww2','normandy','Cherbourg','Le Havre'],
     ['bosnia','jajce','Jajce','Banja Luka'],
-    ['angola','huambo','Huambo','Kuito']
+    ['angola','huambo','Huambo','Kuito'],
+    ['spain','north','Bilbao','Madrid'],
+    ['spain','north','Gijón','Oviedo']
   ])('locates the change at %s / %s without filling the whole theater',(id,key,gained,outside)=>{
     const pair=atlas(id).pairs.find(p=>p.id===key)!
     const affected=(name:string)=>pair.change!.features.some(f=>inside(towns[id][name],f))
@@ -95,7 +97,9 @@ describe('Historical map comparisons',()=>{
     ['korea','south','1950-09-16'],
     ['korea','central','1951-11-01'],
     ['angola','central','1994-12-01'],
-    ['bosnia','west','1995-09-08']
+    ['bosnia','west','1995-09-08'],
+    ['spain','all','1937-04-14'],
+    ['spain','all','1937-11-14']
   ])('stops showing unsupported positions for %s / %s on %s',(id,theater,date)=>{
     const maps=frames(id),end=Date.parse(date)
     expect(mapsAt(maps,end-1,theater)).toHaveLength(1)

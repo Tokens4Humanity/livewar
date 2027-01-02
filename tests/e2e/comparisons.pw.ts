@@ -69,7 +69,8 @@ for(const [slug,pair,town,before,after] of [
   ['korean-war-207','taegu','Taegu','15 Sep 1950','22 Sep 1950'],
   ['korean-war-207','yanggu','Yanggu','10 Jul 1951','31 Oct 1951'],
   ['angolan-civil-war-208','huambo','Huambo','7 Mar 1993','6 Nov 1994'],
-  ['bosnian-war-209','jajce','Jajce','7 Sep 1995','20 Oct 1995']
+  ['bosnian-war-209','jajce','Jajce','7 Sep 1995','20 Oct 1995'],
+  ['spanish-civil-war-210','north','Gijón','31 Mar 1937','31 Oct 1937']
 ])test('replays the two sourced maps at '+town+' with the same camera',async({page})=>{
   await open(page,'/'+slug+'?compare='+pair)
   await expect(map(page)).toHaveAttribute('data-hatched','true')

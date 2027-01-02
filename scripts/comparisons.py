@@ -19,7 +19,8 @@ PLACES = json.loads(Path('data/historical/places.json').read_text())
 REGIONS = {
     'ww1': (-4, 29, 42, 59), 'ww2': (-5, 24, 50, 61),
     'vietnam': (104, 7, 111, 24), 'okinawa': (127, 25, 129, 27),
-    'korea': (123, 33, 132, 44), 'bosnia': (15, 42, 20, 46)
+    'korea': (123, 33, 132, 44), 'bosnia': (15, 42, 20, 46),
+    'spain': (-10, 35, 5, 44)
 }
 
 

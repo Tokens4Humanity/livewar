@@ -90,6 +90,14 @@ def build():
                      geometry=json.loads(sh.to_geojson(sh.set_precision(outline.simplify(.003), .0001))))
         (HISTORY / (key+'.geojson')).write_text(json.dumps(layer, separators=(',', ':'))+'\n')
 
+    # Today's outline without the Canaries, which the 1936-37 sheet does not show.
+    spain = countries[countries.ADM0_A3 == 'ESP'].geometry.iloc[0]
+    spain = sh.union_all([p for p in parts(spain) if box(-10, 35, 5, 44.5).contains(p)])
+    locator('spain', 'Spain', spain)
+    layer = dict(type='Feature', properties={'name': 'Spain'},
+                 geometry=json.loads(sh.to_geojson(sh.set_precision(spain.simplify(.003), .0001))))
+    (HISTORY / 'spain.geojson').write_text(json.dumps(layer, separators=(',', ':'))+'\n')
+
     for (war, _, _), note in NOTES.items():
         data = outlines[note['inset']]
         x, y = PLACES[war][note['place']]

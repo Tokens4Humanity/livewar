@@ -2,7 +2,7 @@ import type {Conflict,Control,Snapshot} from './types'
 import {DAY} from './types'
 import {dateOf,through} from './time'
 
-const supported=new Set(['ukraine','falklands','gulf','strait','ww1','ww2','vietnam','korea','angola','bosnia'])
+const supported=new Set(['ukraine','falklands','gulf','strait','ww1','ww2','vietnam','korea','angola','bosnia','spain'])
 export const hasTerritory=(id:string)=>supported.has(id)
 export interface ControlPack{
   base?:Control['features'][0]
@@ -15,6 +15,7 @@ export function decodeMaps(c:Conflict,pack:ControlPack):Snapshot[]{
     const timestamp=typeof f.date==='number'?Date.parse(c.start)+f.date*DAY:Date.parse(f.date)
     const source=ua?'VIINA 2.0':sim?'Orion Strait':f.url?.includes('westpoint.edu')?'West Point atlas':
       f.url?.includes('gpo64057')?'US Army engineers':f.url?.includes('anzacportal.dva.gov.au')?'Australian DVA':
+      f.url?.includes('spaincountrystud')?'Spain: A Country Study':
       f.url?.includes('Western_Bosnia')?'Balkan Battlegrounds':f.url?.includes('fordlibrarymuseum.gov')?'Ford Library':
       f.url?.includes('digitallibrary.un.org')?'UN Secretary-General':
       f.url?.includes('gpo82049')?'The Final Collapse':f.url?.includes('gpo247397')?'Last Battles':
