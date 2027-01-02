@@ -26,6 +26,11 @@ export function localDetail(map:Map){
     map.addSource(name,{type:'geojson',data:location.origin+'/maps/'+name+'.geojson',tolerance:.59})
   }
   const overlays:LayerSpecification[]=[
+    // At national scale on a phone, keep the selected capital for context
+    // until the regular place labels take over.
+    {id:'theater-capital',type:'symbol',source:'places',minzoom:2.6,maxzoom:4.65,
+      layout:{visibility:'none','text-font':['Inter'],'text-field':['get','name'],'text-anchor':'top','text-offset':[0,1.5],'text-size':12},
+      paint:{'text-color':'#eef4ff','text-halo-color':'#0e1929','text-halo-width':1.6}},
     {id:'regions',type:'line',source:'regions',minzoom:5,paint:{'line-dasharray':[4,3],'line-color':'#b0c1db','line-opacity':.38,'line-width':.85}},
     {id:'lakes',type:'fill',source:'lakes',minzoom:4.7,paint:{'fill-color':'#0a1e35','fill-opacity':.82}},
     {id:'rivers',type:'line',source:'rivers',minzoom:5,paint:{'line-color':'#71acd5','line-opacity':.47,'line-width':['interpolate',['linear'],['zoom'],5,.72,9,1.6]}},

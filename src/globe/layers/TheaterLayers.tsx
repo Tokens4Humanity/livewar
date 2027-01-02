@@ -24,7 +24,7 @@ import {flightGlyphs,type Glyph} from './flight'
 import {styledUnit,unitShadow} from './unitStyle'
 import {modelOf} from '../../../shared/models'
 import {regionalSymbol,regionalAt} from '../../../shared/regional'
-import {countryLabel,regionGlyph} from './regional'
+import {countryLabel,outlineOf,regionGlyph} from './regional'
 import {havana,openingFrame,openingPhase} from '../../simulation/airOpening'
 import {clipFrame,type EventClip} from '../../simulation/eventReplay'
 import {isClaim} from '../../../shared/insight'
@@ -211,7 +211,7 @@ function scene(c:Conflict,items:WarEvent[],time:number,focus:WarEvent|null,map:M
   if(options.paths){
     const paths=models.filter(g=>g.path.length)
     const meters=40075016.68*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**map.getZoom())
-    const vectors=paths.filter(g=>c.mode!=='simulation'||g.chosen||!g.air&&g.progress<.9)
+    const vectors=paths.filter(g=>g.visual!=='airforce'&&(c.mode!=='simulation'||g.chosen||!g.air&&g.progress<.9))
     const arrows=vectors.filter(g=>!g.air&&g.progress<.9).map(g=>{
       const idx=Math.min(g.path.length-1,Math.floor((g.path.length-1)*g.progress)+Math.max(3,Math.floor(g.path.length*.22)))
       const [x,y,z]=g.path[idx],prev=g.path[idx-1]
@@ -325,7 +325,7 @@ export default function TheaterLayers({map,c}:{map:MapGL;c:Conflict}){
     canvas.addEventListener('pointerleave',clear)
 
     let handle=0,last=0,dirty=true,stopped=false,flying=false,orbitTime=0
-    let anchor:LonLat|undefined,shown:WarEvent|undefined
+    let anchor:LonLat|undefined,shown:WarEvent|undefined,ring:LonLat[]|undefined,loadingShape=false
     const badge=button.current
     if(badge)countryLabel(map,c.flags[0]).then(point=>{anchor=point;dirty=true}).catch(()=>{})
     const openReport=()=>{if(shown)store().showEvent(shown)}
@@ -346,7 +346,11 @@ export default function TheaterLayers({map,c}:{map:MapGL;c:Conflict}){
       dirty=false;last=now
       const time=s.replay?s.time:Date.now(),frames=mapsAt(s.snapshots,time,s.view)
       const item=badge&&anchor&&s.toggles.units&&!s.clip?regionalAt(regional.current,time):undefined
-      const region=item&&anchor&&badge?regionGlyph(map,anchor,item,badge,isSmall(),orbitTime,s.focus?.id===item.event.id):undefined
+      if(item?.model==='airforce'&&!loadingShape){
+        loadingShape=true
+        outlineOf(c.flags[0]).then(points=>{ring=points;orbitTime=0;dirty=true}).catch(()=>{})
+      }
+      const region=item&&anchor&&badge?regionGlyph(map,anchor,ring,item,badge,isSmall(),orbitTime,s.focus?.id===item.event.id):undefined
       shown=region?.e
       if(badge&&badge.hidden===!!shown)badge.hidden=!shown
       const {layers,units}=scene(c,ref.current,time,s.focus,map,s.replay,s.toggles,frames,anim,annotate,region)

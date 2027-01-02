@@ -1,4 +1,8 @@
 import {describe,expect,it} from 'vitest'
+import {readFileSync} from 'node:fs'
+import type {FeatureCollection,MultiPolygon,Polygon} from 'geojson'
+import inside from '@turf/boolean-point-in-polygon'
+import {contourFrame,countryContour} from '../src/globe/layers/regional'
 import {byId} from '../shared/catalog'
 import {regionalAt,regionalSymbol} from '../shared/regional'
 import {DAY,type WarEvent} from '../shared/types'
@@ -37,6 +41,29 @@ describe('same-place reports',()=>{
 })
 
 describe('regional symbols',()=>{
+  it('sweeps the country at a consistent speed, with a continuous wake around the seam',()=>{
+    const data:FeatureCollection<MultiPolygon|Polygon>=JSON.parse(readFileSync('public/maps/countries.geojson','utf8'))
+    const iran=data.features.find(f=>f.properties?.code==='ir')!.geometry
+    const ring=countryContour(iran)
+    const span=(axis:number)=>Math.max(...ring.map(p=>p[axis]))-Math.min(...ring.map(p=>p[axis]))
+    expect(span(0)).toBeGreaterThan(16)
+    expect(span(1)).toBeGreaterThan(12)
+    for(const [ms,small] of [[9400,false],[7400,true]] as const){
+      const frames=Array.from({length:512},(_,i)=>contourFrame(ring,ms*i/512,small))
+      expect(frames.every(f=>inside(f.pos,iran))).toBe(true)
+      const distances=frames.map(({pos:[x,y]},i)=>{
+        const [u,v]=frames[(i+1)%frames.length].pos
+        return Math.hypot((u-x)*Math.cos(y*Math.PI/180),v-y)
+      })
+      expect(Math.min(...distances)).toBeGreaterThan(Math.max(...distances)*.8)
+      const a=contourFrame(ring,0,small),b=contourFrame(ring,ms,small)
+      expect(a.path.at(-1)).toEqual(a.pos)
+      expect(a.timestamps.at(-1)).toBe(0)
+      expect(a.pos[0]).toBeCloseTo(b.pos[0])
+      expect(a.pos[1]).toBeCloseTo(b.pos[1])
+      expect(a.angle).toBeCloseTo(b.angle)
+    }
+  })
   it('binds a country-only airstrike to its own report, never a city or a path',()=>{
     const mark=regionalSymbol(c,country)!
     expect(mark.model).toBe('airforce')

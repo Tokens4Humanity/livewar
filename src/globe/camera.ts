@@ -71,6 +71,11 @@ export function padding(w:number,h:number,selected=store().selected){
   const east=phoneReplay&&selected?.id==='falklands'
   const timeline=south?140:selected&&store().replay?108:0
   const bottom=small?(focused?Math.min(h*.67,store().focusHeight||255)+9:store().collapsed?44+timeline:selected?Math.min(h*.44,351)+timeline:Math.min(h*.45,376)):selected?(store().replay?117:40):0
+  if(selected?.id==='iran-war'){
+    const top=Math.min(small?53:64,Math.max(0,h-bottom-90))
+    return {left:Math.min(left,Math.max(0,w-75)),right:Math.min(small?40:65,Math.max(0,w-1)),top,
+      bottom:Math.round(clamp(h-top-80,0,bottom+(focused?0:small?43:48)))}
+  }
   // A hidden or still-sizing container can report zero height during startup.
   const topSpace=south?106:selected?.mode==='archive'&&!focused?130:timeline&&!focused?75:45
   const right=clamp(w-1,0,east?68:small?0:17),top=small?clamp(h-1,0,topSpace):0
@@ -167,6 +172,12 @@ export function cameraTarget(w:number,h:number,c:Conflict|null,jump:Jump){
     return {center,zoom:Math.log2(px*360/512),pitch:height<290?22:34,bearing:0,padding:inset}
   }
   if(c&&comparison)return fitTarget(w,h,comparison.bounds)
+  // Fit the whole mainland even when the phone sheet is open. The usual
+  // city-detail zoom floor crops both sides of Iran on a narrow screen.
+  if(c?.id==='iran-war'){
+    const frame=fitTarget(w,h,[43.9,24.8,63.5,40.1],padding(w,h,c))
+    return {...frame,pitch:isSmall()?15:26}
+  }
   // Follow the dated front without changing the replay clock or selecting
   // a comparison. It can be far from the war's original camera position.
   if(c?.mode==='archive'&&jump==='locate'){

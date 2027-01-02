@@ -220,6 +220,11 @@ export function Globe(){
     if(!map)return
     const sim=selected?.mode==='simulation',archive=selected?.mode==='archive'
     styleOptions(map,toggles,sim,archive,!!selected?.views)
+    if(map.getLayer('theater-capital')){
+      const country=selected?.mode==='monitored'&&selected.flags[0]?.toUpperCase()
+      if(country)map.setFilter('theater-capital',['all',['==',['get','country'],country],['==',['get','capital'],true]])
+      map.setLayoutProperty('theater-capital','visibility',country&&toggles.labels?'visible':'none')
+    }
     if(map.getZoom()>=detailZoom-.55)attachStreets(map,toggles,sim,archive)
     streetVisibility(map,toggles,sim,archive)
   },[map,toggles,selected])
