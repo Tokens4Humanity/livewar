@@ -34,6 +34,7 @@ function sourceName(u:string){
     'peacekeeping.un.org':'UN Peacekeeping','sahistory.org.za':'South African History Online','scientiamilitaria.journals.ac.za':'Scientia Militaria',
     'hrw.org':'Human Rights Watch','icty.org':'International Criminal Tribunal for the former Yugoslavia','ohr.int':'Office of the High Representative',
     'the-independent.com':'The Independent','nato.int':'NATO'}
+  if(u.includes('spaincountrystud'))return 'Library of Congress · Figure 4'
   if(u.includes('Western_Bosnia,'))return 'Balkan Battlegrounds · Map 51'
   return sources[name]??name
 }

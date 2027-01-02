@@ -25,6 +25,7 @@ const closeups=[
 const story=[...closeups,
   {id:'korea',center:[127.6,38.2],zoom:4.94},
   {id:'angola',center:[17.45,-11.05],zoom:4.68},
+  {id:'spain',center:[-3.4,40.1],zoom:5.25},
   {id:'bosnia',center:[17.69,44.10],zoom:6.62},
   {id:'ww1',center:[14,47.5],zoom:3.85},{id:'ww2',center:[17,48],zoom:3.72},{id:'vietnam',center:[106.8,16.3],zoom:4.65},...JSON.parse(await readFile('data/conflicts/emerging.json')),{id:'venezuela',center:[-66.99,10.48],zoom:8.06},{id:'strait',center:[9.19,41.32],zoom:8.42},{id:'falklands',center:[-58.81,-51.74],zoom:7.84},{id:'gulf',center:[47.55,29.3],zoom:7.15}]
 const cos=Math.cos,rad=Math.PI/180

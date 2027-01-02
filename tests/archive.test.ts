@@ -1,11 +1,13 @@
 import {readFileSync} from 'node:fs'
 import {describe,expect,it} from 'vitest'
+import inside from '@turf/boolean-point-in-polygon'
 import {byId,archive,monitored,simulation} from '../shared/catalog'
 import {route} from '../shared/routes'
 import {renderPage,sitemap} from '../shared/pages'
 import {validatePrefs} from '../shared/alerts'
 import {eligible} from '../worker/alerts/dispatch'
 import {imports} from '../data/historical/imports'
+import {readCsv} from '../data/days/build'
 import {campaign} from '../data/historical/campaigns'
 import {decodeMaps,mapsAt,nextMap,hasTerritory} from '../shared/territory'
 import {eventCursor,mapEvents} from '../src/simulation/engine'
@@ -36,6 +38,8 @@ describe('Archive',()=>{
   it('joins reviewed campaigns to distinct closed source periods and excludes them from alerts',()=>{
     const inventory=readFileSync('docs/archive-episodes.csv','utf8').split(/\r?\n/)
     const closed=new Set(inventory.filter(line=>line.includes(',ended,')).map(line=>'ucdp/'+line.split(',')[0]))
+    // Wars before UCDP starts use Correlates of War numbers from the early inventory.
+    for(const r of readCsv(readFileSync('docs/archive-1914-1945.csv','utf8')))closed.add('cow/'+r.source_key)
     const used=new Set<string>()
     const now=Date.now()
     for(const c of imports){
@@ -100,6 +104,35 @@ describe('Archive',()=>{
         }
       })
       expect(keys.size).toBe(frames.length)
+    }
+  })
+  it('agrees with each dated Spanish map at every town the chronology says changed hands',()=>{
+    const frames=pack('spain')
+    const captures=campaign(byId.get('spain')!).filter(e=>e.event_type==='territorial_capture')
+    expect(captures.length).toBeGreaterThan(0)
+    for(const e of captures){
+      expect(e.actor,e.place).toBe('Nationalists')
+      for(const f of frames){
+        // Harbor and border towns can sit a few hundred meters outside the simplified outline.
+        const [x,y]=e.coordinates!,step=.005
+        const sides=new Set([[x,y],[x+step,y],[x-step,y],[x,y+step],[x,y-step]].flatMap(point=>
+          f.data.features.filter(g=>g.properties.side>=0&&inside(point,g as never)).map(g=>g.properties.side)))
+        // Teruel was already Nationalist until the Republican offensive of December 1937.
+        const held=f.timestamp>e.timestamp||e.place==='Teruel'?1:0
+        expect([...sides],e.place+' on '+f.label).toEqual([held])
+      }
+    }
+  })
+  it('puts towns with a documented holder on the correct side of both Spanish maps',()=>{
+    const places=JSON.parse(readFileSync('data/historical/places.json','utf8')).spain
+    const [march,october,...rest]=pack('spain')
+    expect(rest).toHaveLength(0)
+    expect([march,october].map(f=>new Date(f.timestamp).toISOString().slice(0,10))).toEqual(['1937-03-31','1937-10-31'])
+    // 0 is the Republic and 1 the Nationalists, on 31 March and then on 31 October 1937.
+    for(const [town,...sides] of [['Córdoba',1,1],['Granada',1,1],['Oviedo',1,1],['Bilbao',0,1],['Gijón',0,1],
+      ['Madrid',0,0],['Málaga',1,1],['Belchite',1,0],['Teruel',1,1]] as const){
+      expect([march,october].map(f=>f.data.features.filter(g=>g.properties.side>=0&&inside(places[town],g as never))
+        .map(g=>g.properties.side)),town).toEqual(sides.map(side=>[side]))
     }
   })
   it('retires old markers during a long gap while retaining the dated chronology',()=>{

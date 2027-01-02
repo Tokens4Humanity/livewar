@@ -26,7 +26,7 @@ Choose **Compare maps** and switch between two dates without moving the camera. 
 
 [![First Battle of the Marne in LiveWar. Stripes show the Allied advance east of Paris between 5 and 12 September 1914.](docs/marne.png)](https://livewar.org/world-war-i-204?compare=marne)
 
-The nine replays include 41 map comparisons and one timed operation. Scrub or play the timeline to return to the full replay. See [coverage and reconstruction notes](docs/DATA.md#historical-maps).
+The ten replays include 42 map comparisons and one timed operation. Scrub or play the timeline to return to the full replay. See [coverage and reconstruction notes](docs/DATA.md#historical-maps).
 
 | Campaign | Events | Dated maps | Try a comparison |
 | --- | ---: | ---: | --- |
@@ -38,6 +38,7 @@ The nine replays include 41 map comparisons and one timed operation. Scrub or pl
 | [Falklands / Malvinas War](https://livewar.org/falklands-malvinas-203) | 21 | 8 | [Goose Green](https://livewar.org/falklands-malvinas-203?compare=goose-green) · [Stanley](https://livewar.org/falklands-malvinas-203?compare=stanley) |
 | [Gulf War](https://livewar.org/gulf-war-202) | 18 | 6 | [Invasion](https://livewar.org/gulf-war-202?compare=invasion) · [Liberation](https://livewar.org/gulf-war-202?compare=kuwait) |
 | [Bosnian War](https://livewar.org/bosnian-war-209) | 20 | 2 | [Jajce](https://livewar.org/bosnian-war-209?compare=jajce) |
+| [Spanish Civil War](https://livewar.org/spanish-civil-war-210) | 38 | 2 | [The north](https://livewar.org/spanish-civil-war-210?compare=north) |
 | [US operation in Venezuela](https://livewar.org/usa-venezuela-201) | 6 | Events only | [Caracas, 03:46–08:29 UTC](https://livewar.org/usa-venezuela-201?compare=caracas) |
 
 [Every day since 1914](https://livewar.org/archive/days) puts one war on each of 40,908 days and lists every war on record for the day you select. No day is empty. See [how the days are counted](docs/DATA.md#wall-of-days).

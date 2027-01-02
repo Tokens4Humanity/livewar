@@ -46,5 +46,22 @@ export const imports:Conflict[]=[
       {name:'Markale market · 1994',date:'1994-02-05',view:'sarajevo'},
       {name:'Srebrenica · 1995',date:'1995-07-11',view:'east'},
       {name:'Jajce · 1995',date:'1995-09-13',view:'west',center:[17.18,44.34],zoom:8.04},
-      {name:'Dayton agreement · 1995',date:'1995-12-14'}]}
+      {name:'Dayton agreement · 1995',date:'1995-12-14'}]},
+  // No UCDP record reaches back to 1936, so the source key is the Correlates of War war number.
+  {...base,id:'spain',name:'Spanish Civil War',label:'Spain',emblem:'rifleman',region:'Southwest Europe',
+    ids:[],sourceKeys:['cow/intra-state-718'],center:[-3.3,40.2],zoom:5.3,
+    start:'1936-07-17T00:00:00Z',end:'1939-04-01T00:00:00Z',basis:'Army rising in Spanish Morocco through Franco declaring the war over',
+    subtitle:'The replay runs from the army rising on 17 July 1936 to 1 April 1939, when Franco declared the war over. A US Library of Congress study ends the war with a surrender on 31 March.',
+    parties:['Spanish Republic','Nationalists'],
+    source:'https://warwick.ac.uk/services/library/mrc/collections/digital/scw/timeline2/',
+    keywords:['spain','españa','guerra civil','franco','nationalists','republicans','madrid','barcelona','guernica','gernika','international brigades','ebro','teruel'],
+    views:[view('north','Northern Spain',[-3.2,43.1],6.6),view('central','Madrid and the centre',[-3.6,40.3],7),view('east','Aragón and Catalonia',[.4,41],6.4),view('south','Southern Spain and Morocco',[-4.6,36.9],5.8)],
+    jumps:[
+      {name:'Military rising · 1936',date:'1936-07-17',view:'south'},
+      {name:'Siege of Madrid · 1936',date:'1936-11-07',view:'central',center:[-3.7,40.42],zoom:8.5},
+      {name:'Guernica · 1937',date:'1937-04-26',view:'north',center:[-2.68,43.31],zoom:8.5},
+      {name:'Teruel · 1937',date:'1937-12-14',view:'east',center:[-1.11,40.34],zoom:8},
+      {name:'Mediterranean · 1938',date:'1938-04-15',view:'east'},
+      {name:'Ebro · 1938',date:'1938-07-25',view:'east',center:[.6,41.12],zoom:8.3},
+      {name:'War ends · 1939',date:'1939-04-01'}]}
 ]

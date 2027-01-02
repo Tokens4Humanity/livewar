@@ -49,7 +49,7 @@ All 94 overlapping periods have at least one exact-day record tied to a named pl
 
 ## First published import
 
-The [replay register](../data/historical/imports.ts) maps six ended UCDP periods to three completed wars. Their 74 milestones and ten map observations have individual sources in [the historical data notes](DATA.md#historical-maps) and the replay files. No raw GED records are published by this step.
+The [replay register](../data/historical/imports.ts) maps six ended UCDP periods to three completed wars. Their 74 milestones and ten map observations have individual sources in [the historical data notes](DATA.md#historical-maps) and the replay files. No raw GED records are published by this step. The Spanish Civil War followed from the 1914 to 1945 inventory, described below.
 
 | Replay | Closed period keys | Clock and grouping |
 | --- | --- | --- |
@@ -59,13 +59,17 @@ The [replay register](../data/historical/imports.ts) maps six ended UCDP periods
 
 All three clocks use day precision. The globe includes both endpoint dates in UTC. The map shows earlier events within the replay window and preserves gaps in the territorial series. The private source index remains unchanged, so the inventory can still be reproduced against its original releases.
 
+| Replay | Source key | Clock and grouping |
+| --- | --- | --- |
+| [Spanish Civil War](https://livewar.org/spanish-civil-war-210) | COW `intra-state-718` | 17 Jul 1936 to 1 Apr 1939, day precision. From the army rising in Spanish Morocco to Franco declaring the war over. A Library of Congress study gives a surrender on 31 March. It has 38 milestones and [two dated maps](DATA.md#historical-maps). |
+
 ## The gap from 1914 through 1945
 
 A separate [Correlates of War](https://correlatesofwar.org/data-sets/cow-war/) audit found **103 candidate source IDs** with at least one interval overlapping these years. The breakdown is 19 inter-state, 65 intra-state, 17 extra-state and 2 non-state. Count each `WarNum` once within its own series, including participant records and multiple intervals. Three began before 1914 and five extend into the UCDP period. Preserve original start dates and reconcile the overlaps.
 
 The [early inventory](archive-1914-1945.csv) preserves the source's names, annual coverage and transition identifiers. Use the actual year fields for comparison. For instance, the label of intra-state 711.5 mentions 1931 while the first coded year is 1932. Check both the sources and its predecessor 711 before assigning the opening date. Keep the 1910 start of 652 in the research file even though only its last year appears on the 1914–present timeline.
 
-COW applies its [own definition](https://correlatesofwar.org/wp-content/uploads/COW-Website-Typology-of-war.pdf), including a twelve-month threshold. Keep those classifications separate. The 103 include both world wars. Review transitions and related entries before deriving a public total. Start with the Chaco War and Spanish Civil War, and review the transition into the Indonesian and Chinese conflicts across 1945–46. State-based UCDP alone also leaves out non-state fighting after 1945. That needs a separate scope decision.
+COW applies its [own definition](https://correlatesofwar.org/wp-content/uploads/COW-Website-Typology-of-war.pdf), including a twelve-month threshold. Keep those classifications separate. The 103 include both world wars. Review transitions and related entries before deriving a public total. The Spanish Civil War is published. The Chaco War is still to do. Also review the transition into the Indonesian and Chinese conflicts across 1945–46. State-based UCDP alone also leaves out non-state fighting after 1945. That needs a separate scope decision.
 
 The [wall of days](DATA.md#wall-of-days) now covers 32 of these IDs with 28 wars. Its [register](../data/days/early.ts) names the matching IDs and links a public source for each date. The other 71 have not been reviewed for it.
 

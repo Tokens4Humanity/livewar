@@ -60,7 +60,7 @@ export const early:EarlyWar[]=[
     from:['1935-10-03',loc('ethiopia',19)],to:['1936-05-05',loc('ethiopia',19)]},
   {id:'arab-revolt',name:'Arab Revolt in Palestine',sides:'United Kingdom · Palestinian Arab rebels',list:['extra-state-454'],
     from:['1936-04','https://www.un.org/unispal/document/auto-insert-199840/'],to:['1939','https://www.un.org/unispal/document/auto-insert-206581/']},
-  {id:'spanish-civil-war',name:'Spanish Civil War',sides:'Spanish Republic · Nationalists',list:['intra-state-718'],
+  {id:'spanish-civil-war',name:'Spanish Civil War',sides:'Spanish Republic · Nationalists',list:['intra-state-718'],page:'spain',
     from:['1936-07-17','https://encyclopedia.ushmm.org/content/en/article/spanish-civil-war'],to:['1939-03-31',loc('spain',21)]},
   {id:'sino-japanese-war',name:'Second Sino-Japanese War',sides:'China · Japan',list:['inter-state-130'],
     from:['1937-07-07',milestone('1937-1945/pearl-harbor')],to:['1945-09-02',ww2Source]},

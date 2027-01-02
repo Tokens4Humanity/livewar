@@ -19,7 +19,7 @@ export const slugs:Record<string,string>={
   benin:'northern-benin-135',mexico:'mexico-cartels-136',ecuador:'ecuador-137',
   venezuela:'usa-venezuela-201',gulf:'gulf-war-202',falklands:'falklands-malvinas-203',
   ww1:'world-war-i-204',ww2:'world-war-ii-205',vietnam:'vietnam-war-206',
-  korea:'korean-war-207',angola:'angolan-civil-war-208',bosnia:'bosnian-war-209',strait:'orion-strait-simulation'
+  korea:'korean-war-207',angola:'angolan-civil-war-208',bosnia:'bosnian-war-209',spain:'spanish-civil-war-210',strait:'orion-strait-simulation'
 }
 export const site='https://livewar.org'
 // A map without the panels, for other sites. Monitored and archived wars only.

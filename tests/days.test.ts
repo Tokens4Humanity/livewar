@@ -99,6 +99,10 @@ describe('Records behind the wall',()=>{
       expect(dates(w.sure),id).toEqual([c.start.slice(0,10)+' '+c.end!.slice(0,10)])
       expect(w.name).toBe(c.name)
     }
+    // Spain keeps the surrender of 31 March here. The replay runs to Franco's notice of 1 April.
+    const spain=war('spanish-civil-war')
+    expect(spain.page?.[0]).toBe('spain')
+    expect(dates(spain.sure)).toEqual(['1936-07-17 1939-03-31'])
     // Angola's replay runs to April 2002. The last year above the bar is 2001.
     expect(dates(war('angolan-civil-war').sure)).toEqual(['1975-11-11 1990-12-31','1992-01-01 1994-12-31','1998-05-02 2001-12-31'])
     // The Falklands War stayed below 1,000 battle deaths, so the archive has it and this page does not.
